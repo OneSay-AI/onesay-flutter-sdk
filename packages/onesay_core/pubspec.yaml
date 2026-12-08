@@ -1,0 +1,7 @@
+name: onesay_core
+description: Pure Dart Control API client, OpenAPI contracts, RFC 8628 hardware pairing, canonical JSON/SHA-256/HKDF helpers, and platform-independent RTC token source core for OneSay.
+version: 0.1.0
+repository: https://github.com/OneSay-AI/onesay-flutter-sdk
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'

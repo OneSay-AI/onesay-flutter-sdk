@@ -1,0 +1,18 @@
+name: agent_starter_flutter
+description: Flutter starter app combining unmodified livekit_client Room, OneSayTokenSource, OneSayConsentObserver, and RFC 8628 hardware companion QR pairing.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+  flutter: '>=3.22.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  livekit_client: ^2.6.0
+  onesay_flutter:
+    path: ../../packages/onesay_flutter
+
+flutter:
+  uses-material-design: true

@@ -1,0 +1,237 @@
+{
+  "schema_version": 1,
+  "name": "onesay-flutter-sdk",
+  "version": "v0.1.0",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 117,
+      "sha256": "31ff3c430f7f69c44727fa1f5abed796bc89ae64331de72d35483c13bf28b365"
+    },
+    {
+      "path": ".gitignore",
+      "bytes": 102,
+      "sha256": "1c2b3de9b5df16b0a31e11ae3eb69e3ae912dc35b65fba5713465465c75d0ed9"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "bytes": 2141,
+      "sha256": "73fbef4a7f16224089f00d4b47440837e9f93ac9a29fcb50d6a1a88fc7e7523e"
+    },
+    {
+      "path": "CHANGELOG.zh-CN.md",
+      "bytes": 2058,
+      "sha256": "f3b177e45ecb8c177e618f69ae4532581f1fe0209f8c58d720d8decbe0138412"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "bytes": 1001,
+      "sha256": "7bc64b979ebc0fd0c3a8085a7e3b5b08bf4c75b6edb5345bf0c03b30efa0b9e6"
+    },
+    {
+      "path": "CONTRIBUTING.zh-CN.md",
+      "bytes": 974,
+      "sha256": "18d4344b8d6f2b6407cb58d953dfcca1218fc2337922f5b445c343ed1f52c40f"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 10258,
+      "sha256": "f810da72f33d2a0e2359a1822df0ac4330405e9d465d260418fa60fa781961fa"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 259,
+      "sha256": "32d5f7d8d22ff611709beab21ac62aab237570c5beae547179ffa109c20334c1"
+    },
+    {
+      "path": "README.md",
+      "bytes": 10154,
+      "sha256": "00dd829d1e2fb79a28a620bcdddc34847cc9977fe379f0fe6b056c9c4c2c116e"
+    },
+    {
+      "path": "README.zh-CN.md",
+      "bytes": 9855,
+      "sha256": "bc35d2092243ad0c3bd19ff9fb64033dbdf9c318a91ac8fb6dffd05ded2fd782"
+    },
+    {
+      "path": "SECURITY.md",
+      "bytes": 1754,
+      "sha256": "8d3daca781525612bfee4d7105802d44c22717e839943cd86adc5620fe158e11"
+    },
+    {
+      "path": "SECURITY.zh-CN.md",
+      "bytes": 1582,
+      "sha256": "3cf81ad50a6ddf0308807884d3f20a43181ae7b905cb7fc1d78afbafafb38757"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "bytes": 868,
+      "sha256": "31e61104ecd4d1f129b394157d62a80aee49b2ac4a2980514e13c4afb8ec0b72"
+    },
+    {
+      "path": "analysis_options.yaml",
+      "bytes": 1187,
+      "sha256": "a2b1e8d30d4f0b20ed6779c6ad6e6d4e1a34cdf7b9d800db1a1822829d7e8f40"
+    },
+    {
+      "path": "assets/banner-dark-1280.png",
+      "bytes": 396852,
+      "sha256": "4c8db9bd1701051d10db54e3fa280ac7db5c06999aea7427b4822d696626ebc1"
+    },
+    {
+      "path": "assets/banner-dark-640.png",
+      "bytes": 211113,
+      "sha256": "a0e3b0c5e373ea19f29e31ec5017949d1573fe594df806c55cba46cc205889e6"
+    },
+    {
+      "path": "assets/banner-light-1280.png",
+      "bytes": 236082,
+      "sha256": "d58fb094c0471bc0229a31b8f43974aab8213be5c03398704e8290fc76e5722a"
+    },
+    {
+      "path": "assets/banner-light-640.png",
+      "bytes": 125600,
+      "sha256": "89c9c7608857836d74b353ea6e205235fbc766de2e90846f00817fbff8f5968e"
+    },
+    {
+      "path": "docs/QUICKSTART.md",
+      "bytes": 6528,
+      "sha256": "2b80d5a98f33dbcf636e5daf1111f5ecd53313079dbf36531d9670aaf86dea4b"
+    },
+    {
+      "path": "docs/QUICKSTART.zh-CN.md",
+      "bytes": 6444,
+      "sha256": "f4541485f571e6eca09b59f729614a84dfe6e4922aa2d3b1758d9c63dcc5f610"
+    },
+    {
+      "path": "examples/agent_starter_flutter/README.md",
+      "bytes": 2731,
+      "sha256": "d4c3d4eedea338ce78fd9c3dfedb86831b81a4a900bfc24209514a83936cff28"
+    },
+    {
+      "path": "examples/agent_starter_flutter/analysis_options.yaml",
+      "bytes": 37,
+      "sha256": "bf7d17dfdbc3aa4dcba00ef52506c50fd798bbcf3d0f907e875fa38bdfa9846f"
+    },
+    {
+      "path": "examples/agent_starter_flutter/lib/main.dart",
+      "bytes": 19028,
+      "sha256": "659585198532d5bec61f2ac6e677e1117e5e37608c8e11dda8422b4e83086e84"
+    },
+    {
+      "path": "examples/agent_starter_flutter/pubspec.yaml",
+      "bytes": 446,
+      "sha256": "fa3811b65a06cfbd6491f3c46687b84e1409bfd96203b3b87b39eb05f4b2e90d"
+    },
+    {
+      "path": "packages/onesay_core/analysis_options.yaml",
+      "bytes": 37,
+      "sha256": "bf7d17dfdbc3aa4dcba00ef52506c50fd798bbcf3d0f907e875fa38bdfa9846f"
+    },
+    {
+      "path": "packages/onesay_core/lib/onesay_core.dart",
+      "bytes": 774,
+      "sha256": "a8aa523bd663f54aea3a853d186c5b33879902a87a286f0b7ccecb4ea801f325"
+    },
+    {
+      "path": "packages/onesay_core/lib/src/control/generated/generated_models.dart",
+      "bytes": 69656,
+      "sha256": "73eac5df62b821992340bdbebf7619c4ea0e3eed5db76e0552981ac8cc744373"
+    },
+    {
+      "path": "packages/onesay_core/lib/src/control/generated/generated_spec.dart",
+      "bytes": 151003,
+      "sha256": "bd2422d198caefab182920cc191e5a5ae99b0d78a9de49bd71944a3cda5fefcd"
+    },
+    {
+      "path": "packages/onesay_core/lib/src/control/onesay_canonical_json.dart",
+      "bytes": 12349,
+      "sha256": "e4067125c163f21c6b33c029765585b15b001f58ce97d98bf6c00078a48aa097"
+    },
+    {
+      "path": "packages/onesay_core/lib/src/control/onesay_control_client.dart",
+      "bytes": 45096,
+      "sha256": "e0aa4a238614e00e17d6491ce4fc356f2433ada731515f3c0ad77c167544c68a"
+    },
+    {
+      "path": "packages/onesay_core/lib/src/control/onesay_error.dart",
+      "bytes": 8777,
+      "sha256": "c3ad350a62e1e6e9ef9cbd883bfce6b42b43ae983d9f774dc278cbef5c3c972c"
+    },
+    {
+      "path": "packages/onesay_core/lib/src/control/onesay_hardware_pairing.dart",
+      "bytes": 12061,
+      "sha256": "c90204e73c5b45029472c25e175fd44d60b449aa12ab0b94616965d2935dec6c"
+    },
+    {
+      "path": "packages/onesay_core/lib/src/control/onesay_http_transport.dart",
+      "bytes": 15473,
+      "sha256": "03872f8d945c903d2fe27e7f8921fd2c1365e350d1ce2d8888dadb52399bdf21"
+    },
+    {
+      "path": "packages/onesay_core/lib/src/control/onesay_idempotency.dart",
+      "bytes": 3314,
+      "sha256": "388628682aa7e37f725e87171d827a445e02c9abdc804117323339b16983e633"
+    },
+    {
+      "path": "packages/onesay_core/lib/src/crypto/onesay_crypto.dart",
+      "bytes": 9582,
+      "sha256": "d514a566b5bd3890fac6788c232d4a437d9fff045d68c28af2d3bcb5f91a994f"
+    },
+    {
+      "path": "packages/onesay_core/lib/src/rtc/onesay_consent_state_machine.dart",
+      "bytes": 8677,
+      "sha256": "f54af21ccff35c0a3f81c8a745b9464cfe06b93d8927e77c49e93478a489e543"
+    },
+    {
+      "path": "packages/onesay_core/lib/src/rtc/onesay_e2ee_key_poller.dart",
+      "bytes": 18181,
+      "sha256": "4b3affbb19cc1f10dab7d970b4e3a7d5b5008c8ce24ea599fb7cd360afb96fbc"
+    },
+    {
+      "path": "packages/onesay_core/lib/src/rtc/onesay_token_source_core.dart",
+      "bytes": 42980,
+      "sha256": "2e4ca3278bad1f1906c1d43dd35291af47771d610d448453196bfe04ff0b1216"
+    },
+    {
+      "path": "packages/onesay_core/pubspec.yaml",
+      "bytes": 316,
+      "sha256": "1f0ba9128e58ab6410cdcc85faf9d1f16978dfb487c3a0b9788058c74db81b7d"
+    },
+    {
+      "path": "packages/onesay_core/tool/verify_conformance.dart",
+      "bytes": 73525,
+      "sha256": "43cfdcd06e583a222b28377495fbc9114ebd770c50b091b3a0bc31ed22116175"
+    },
+    {
+      "path": "packages/onesay_flutter/analysis_options.yaml",
+      "bytes": 37,
+      "sha256": "bf7d17dfdbc3aa4dcba00ef52506c50fd798bbcf3d0f907e875fa38bdfa9846f"
+    },
+    {
+      "path": "packages/onesay_flutter/lib/onesay_flutter.dart",
+      "bytes": 362,
+      "sha256": "7cf39e38c73093555aa8751a4ce9ce1495168d27bfdf67f52b8a83b6b5a80333"
+    },
+    {
+      "path": "packages/onesay_flutter/lib/src/onesay_consent_observer.dart",
+      "bytes": 3628,
+      "sha256": "006284569960799780630d454ab71257adf6698f06dec5e44ff6287ff2bd1295"
+    },
+    {
+      "path": "packages/onesay_flutter/lib/src/onesay_e2ee_key_provider.dart",
+      "bytes": 5399,
+      "sha256": "02d1626ac64432eefd55b9f9b1f33652f87532fd739876ed447cc1e591b940af"
+    },
+    {
+      "path": "packages/onesay_flutter/lib/src/onesay_token_source.dart",
+      "bytes": 6053,
+      "sha256": "4f7111220fd7143b9f4186a2bc35d91fe9eca8fd83f0bd550a90d0909b6289d4"
+    },
+    {
+      "path": "packages/onesay_flutter/pubspec.yaml",
+      "bytes": 409,
+      "sha256": "b976c4dbe77006a58fe7cd27b4f4075fd0a96d293449820a123e0eac845e90ef"
+    }
+  ]
+}
