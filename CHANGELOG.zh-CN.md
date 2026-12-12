@@ -2,6 +2,14 @@
 
 [English](CHANGELOG.md) | [简体中文](CHANGELOG.zh-CN.md)
 
+## 0.2.0（预览版）
+
+### 变更
+
+- **设备模式默认使用Agent预设`call`**。`OneSayTokenSourceCore.defaultDeviceAgentProfile`现为`call`，即所在环境的实时AI Agent，也是OneSay提供的唯一Agent预设。之前的默认值`voice.realtime.v1`不是Agent预设，所以这类通话不会有Agent加入。对于其他预设，服务会在创建任何内容之前拒绝，返回404 `resource_not_found`（`details.resource`为`agent_profile`）。
+- **生成的OpenAPI契约与模型更新至接口协议5–8**。重新生成`generated_spec.dart`与`generated_models.dart`，包含已提供服务的接口协议`[5, 6, 7, 8]`、`getRTCMediaKeys`协议声明支持、已发布的Agent预设错误码与授权，以及基于代次的`RTCMediaKeysResource`（`keyModel`、`currentKey`、可空`keys`与`expiresAt`）DTO更新。
+- **E2EE密钥轮询器空安全处理与`0.2.0`包版本标记**。`OneSayE2eeKeyPoller`现可安全处理基于代次的`RTCMediaKeysResource`响应中的可空`keys`列表，导出的`pubspec.yaml`清单已标记`version: 0.2.0`。
+
 ## 0.1.0（预览版）
 
 OneSay Flutter SDK（`onesay_core` + `onesay_flutter`）首个预览版本。0.x期间API可能变化。

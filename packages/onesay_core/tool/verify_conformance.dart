@@ -673,7 +673,8 @@ Future<void> main() async {
     // Protocol declaration header matrix:
     // - Non-declaration ops NEVER send OneSay-Registry-Digest.
     // - Device-principal ops NEVER send OneSay-Registry-Digest.
-    // - Unserved Protocol 7 pairing ops NEVER auto-attach OneSay-Registry-Digest.
+    // - Protocol 7 pairing ops NEVER auto-attach OneSay-Registry-Digest while protocol 7 is unserved; once it is served they
+    //   carry the client's declared digest (v6 here), as every served operation that admits the declaration does.
     // - Served declaration ops DO send configured served v6 digest.
     final _MockTransport headerTransport = _MockTransport(
       (_, __) => OneSayHttpResponse(
@@ -696,10 +697,6 @@ Future<void> main() async {
       pathParams: const <String, String>{'connection_id': 'conn_00000000000000000000000000'},
       bodyBytes: Uint8List.fromList(utf8.encode('{}')),
     );
-    await clientV6.executeRaw(
-      operation: OneSayOperationId.getRTCMediaKeys,
-      pathParams: const <String, String>{'connection_id': 'conn_00000000000000000000000000'},
-    );
     await clientV6.executeRaw(operation: OneSayOperationId.getCurrentUser);
     await clientV6.executeRaw(
       operation: OneSayOperationId.getOwnDeviceConfiguration,
@@ -710,20 +707,35 @@ Future<void> main() async {
       pathParams: const <String, String>{'device_id': 'dev_00000000000000000000000000'},
       bodyBytes: Uint8List.fromList(utf8.encode('{}')),
     );
+    final int pairingStart = headerTransport.requests.length;
     await clientV6.executeRaw(
       operation: OneSayOperationId.lookupDevicePairingSession,
       query: const <String, String>{'user_code': 'AB0119'},
     );
     await clientV6.executeRaw(operation: OneSayOperationId.listMyDevices);
 
-    _expectEqual(headerTransport.requests.length, 8, '8 header checks');
-    for (final OneSayHttpRequest req in headerTransport.requests) {
+    _expectEqual(headerTransport.requests.length, 7, '7 non-declaration header checks');
+    final String? expectedPairingDigest =
+        (OneSayContractProtocol.fromVersion(7)?.served ?? false) ? OneSayContractProtocol.v6.registryDigest : null;
+    for (int index = 0; index < headerTransport.requests.length; index++) {
+      final OneSayHttpRequest req = headerTransport.requests[index];
       _expectEqual(
         req.headers[OneSaySpecMetadata.registryDigestHeader],
-        null,
-        'no registry digest on ${req.url.path}',
+        index >= pairingStart ? expectedPairingDigest : null,
+        index >= pairingStart ? 'pairing registry digest on ${req.url.path}' : 'no registry digest on ${req.url.path}',
       );
     }
+
+    // getRTCMediaKeys admits OneSay-Registry-Digest (Protocol 7 generation view declaration).
+    await clientV6.executeRaw(
+      operation: OneSayOperationId.getRTCMediaKeys,
+      pathParams: const <String, String>{'connection_id': 'conn_00000000000000000000000000'},
+    );
+    _expectEqual(
+      headerTransport.requests.last.headers[OneSaySpecMetadata.registryDigestHeader],
+      OneSayContractProtocol.v6.registryDigest,
+      'getRTCMediaKeys attaches registry digest under V6',
+    );
 
     // Explicit registryDigest override on device-principal or non-declaration ops fails fast.
     await _expectThrowsAsync<OneSayError>(

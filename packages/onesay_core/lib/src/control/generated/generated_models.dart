@@ -1,4 +1,4 @@
-// Generated from OneSay canonical specs (SHA-256: b490e97693f43980d10ce8b0c3d2f4725f34b5d8b5a480b7131ee0d18791e64f). DO NOT EDIT.
+// Generated from OneSay canonical specs (SHA-256: 57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa). DO NOT EDIT.
 
 String _asString(Object? value, String key) {
   if (value is String) return value;
@@ -39,6 +39,7 @@ bool? _optionalBool(Map<String, Object?> json, String key) => json[key] == null 
 int _requireInt(Map<String, Object?> json, String key) => _asInt(json[key], key);
 int? _optionalInt(Map<String, Object?> json, String key) => json[key] == null ? null : _asInt(json[key], key);
 List<Object?> _requireList(Map<String, Object?> json, String key) => _asList(json[key], key);
+List<Object?>? _optionalList(Map<String, Object?> json, String key) => json[key] == null ? null : _asList(json[key], key);
 Map<String, Object?> _requireJsonMap(Map<String, Object?> json, String key) => _asJsonMap(json[key], key);
 Map<String, Object?>? _optionalJsonMap(Map<String, Object?> json, String key) => json[key] == null ? null : _asJsonMap(json[key], key);
 Map<String, String> _requireStringMap(Map<String, Object?> json, String key) => _asStringMap(json[key], key);
@@ -996,27 +997,66 @@ final class RTCMediaKeyEntry {
   }
 }
 
+/// Source schema: RTCMediaKeyGeneration
+final class RTCMediaKeyGeneration {
+  const RTCMediaKeyGeneration({
+    required this.keyGeneration,
+    required this.keyIndex,
+    required this.key,
+  });
+
+  final int keyGeneration;
+  final int keyIndex;
+  final String key;
+
+  factory RTCMediaKeyGeneration.fromJson(Map<String, Object?> json) {
+    return RTCMediaKeyGeneration(
+      keyGeneration: _requireInt(json, 'key_generation'),
+      keyIndex: _requireInt(json, 'key_index'),
+      key: _requireString(json, 'key'),
+    );
+  }
+
+  Map<String, Object?> toJson() {
+    final Map<String, Object?> out = <String, Object?>{};
+    out['key_generation'] = keyGeneration;
+    out['key_index'] = keyIndex;
+    out['key'] = key;
+    return out;
+  }
+}
+
 /// Source schema: RTCMediaKeySender
 final class RTCMediaKeySender {
   const RTCMediaKeySender({
     required this.publisherIdentity,
-    required this.keys,
+    this.keys,
+    this.currentKey,
   });
 
   final String publisherIdentity;
-  final List<RTCMediaKeyEntry> keys;
+  final List<RTCMediaKeyEntry>? keys;
+  final RTCMediaKeyGeneration? currentKey;
 
   factory RTCMediaKeySender.fromJson(Map<String, Object?> json) {
     return RTCMediaKeySender(
       publisherIdentity: _requireString(json, 'publisher_identity'),
-      keys: _requireList(json, 'keys').map<RTCMediaKeyEntry>((Object? item) => RTCMediaKeyEntry.fromJson(_asJsonMap(item, 'keys[]'))).toList(growable: false),
+      keys: _optionalList(json, 'keys')?.map<RTCMediaKeyEntry>((Object? item) => RTCMediaKeyEntry.fromJson(_asJsonMap(item, 'keys[]'))).toList(growable: false),
+      currentKey: json['current_key'] == null ? null : RTCMediaKeyGeneration.fromJson(_requireJsonMap(json, 'current_key')),
     );
   }
 
   Map<String, Object?> toJson() {
     final Map<String, Object?> out = <String, Object?>{};
     out['publisher_identity'] = publisherIdentity;
-    out['keys'] = keys.map<Object?>((RTCMediaKeyEntry item) => item.toJson()).toList(growable: false);
+    final List<RTCMediaKeyEntry>? keysValue = keys;
+    if (keysValue != null) {
+      out['keys'] = keysValue.map<Object?>((RTCMediaKeyEntry item) => item.toJson()).toList(growable: false);
+    }
+    final RTCMediaKeyGeneration? currentKeyValue = currentKey;
+    if (currentKeyValue != null) {
+      out['current_key'] = currentKeyValue.toJson();
+    }
     return out;
   }
 }
@@ -1024,28 +1064,41 @@ final class RTCMediaKeySender {
 /// Source schema: RTCMediaKeyReceiver
 final class RTCMediaKeyReceiver {
   const RTCMediaKeyReceiver({
-    required this.publicationId,
+    this.publicationId,
     required this.publisherIdentity,
-    required this.keys,
+    this.keys,
+    this.currentKey,
   });
 
-  final String publicationId;
+  final String? publicationId;
   final String publisherIdentity;
-  final List<RTCMediaKeyEntry> keys;
+  final List<RTCMediaKeyEntry>? keys;
+  final RTCMediaKeyGeneration? currentKey;
 
   factory RTCMediaKeyReceiver.fromJson(Map<String, Object?> json) {
     return RTCMediaKeyReceiver(
-      publicationId: _requireString(json, 'publication_id'),
+      publicationId: _optionalString(json, 'publication_id'),
       publisherIdentity: _requireString(json, 'publisher_identity'),
-      keys: _requireList(json, 'keys').map<RTCMediaKeyEntry>((Object? item) => RTCMediaKeyEntry.fromJson(_asJsonMap(item, 'keys[]'))).toList(growable: false),
+      keys: _optionalList(json, 'keys')?.map<RTCMediaKeyEntry>((Object? item) => RTCMediaKeyEntry.fromJson(_asJsonMap(item, 'keys[]'))).toList(growable: false),
+      currentKey: json['current_key'] == null ? null : RTCMediaKeyGeneration.fromJson(_requireJsonMap(json, 'current_key')),
     );
   }
 
   Map<String, Object?> toJson() {
     final Map<String, Object?> out = <String, Object?>{};
-    out['publication_id'] = publicationId;
+    final String? publicationIdValue = publicationId;
+    if (publicationIdValue != null) {
+      out['publication_id'] = publicationIdValue;
+    }
     out['publisher_identity'] = publisherIdentity;
-    out['keys'] = keys.map<Object?>((RTCMediaKeyEntry item) => item.toJson()).toList(growable: false);
+    final List<RTCMediaKeyEntry>? keysValue = keys;
+    if (keysValue != null) {
+      out['keys'] = keysValue.map<Object?>((RTCMediaKeyEntry item) => item.toJson()).toList(growable: false);
+    }
+    final RTCMediaKeyGeneration? currentKeyValue = currentKey;
+    if (currentKeyValue != null) {
+      out['current_key'] = currentKeyValue.toJson();
+    }
     return out;
   }
 }
@@ -1056,9 +1109,10 @@ final class RTCMediaKeysResource {
     required this.connectionId,
     required this.connectionGeneration,
     required this.mediaEncryption,
+    this.keyModel,
     required this.rootVersion,
     required this.issuedAt,
-    required this.expiresAt,
+    this.expiresAt,
     this.sender,
     required this.receivers,
   });
@@ -1066,9 +1120,10 @@ final class RTCMediaKeysResource {
   final String connectionId;
   final int connectionGeneration;
   final String mediaEncryption;
+  final String? keyModel;
   final String rootVersion;
   final String issuedAt;
-  final String expiresAt;
+  final String? expiresAt;
   final RTCMediaKeySender? sender;
   final List<RTCMediaKeyReceiver> receivers;
 
@@ -1077,9 +1132,10 @@ final class RTCMediaKeysResource {
       connectionId: _requireString(json, 'connection_id'),
       connectionGeneration: _requireInt(json, 'connection_generation'),
       mediaEncryption: _requireString(json, 'media_encryption'),
+      keyModel: _optionalString(json, 'key_model'),
       rootVersion: _requireString(json, 'root_version'),
       issuedAt: _requireString(json, 'issued_at'),
-      expiresAt: _requireString(json, 'expires_at'),
+      expiresAt: _optionalString(json, 'expires_at'),
       sender: json['sender'] == null ? null : RTCMediaKeySender.fromJson(_requireJsonMap(json, 'sender')),
       receivers: _requireList(json, 'receivers').map<RTCMediaKeyReceiver>((Object? item) => RTCMediaKeyReceiver.fromJson(_asJsonMap(item, 'receivers[]'))).toList(growable: false),
     );
@@ -1090,9 +1146,16 @@ final class RTCMediaKeysResource {
     out['connection_id'] = connectionId;
     out['connection_generation'] = connectionGeneration;
     out['media_encryption'] = mediaEncryption;
+    final String? keyModelValue = keyModel;
+    if (keyModelValue != null) {
+      out['key_model'] = keyModelValue;
+    }
     out['root_version'] = rootVersion;
     out['issued_at'] = issuedAt;
-    out['expires_at'] = expiresAt;
+    final String? expiresAtValue = expiresAt;
+    if (expiresAtValue != null) {
+      out['expires_at'] = expiresAtValue;
+    }
     final RTCMediaKeySender? senderValue = sender;
     if (senderValue != null) {
       out['sender'] = senderValue.toJson();

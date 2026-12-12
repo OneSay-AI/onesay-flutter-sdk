@@ -37,7 +37,7 @@
 
 ## 安装
 
-在Flutter应用的`pubspec.yaml`中通过Git依赖引入并固定到标签`v0.1.0`：
+在Flutter应用的`pubspec.yaml`中通过Git依赖引入并固定到标签`v0.2.0`：
 
 ```yaml
 dependencies:
@@ -45,7 +45,7 @@ dependencies:
   onesay_flutter:
     git:
       url: https://github.com/OneSay-AI/onesay-flutter-sdk.git
-      ref: v0.1.0
+      ref: v0.2.0
       path: packages/onesay_flutter
 ```
 
@@ -56,7 +56,7 @@ dependencies:
   onesay_core:
     git:
       url: https://github.com/OneSay-AI/onesay-flutter-sdk.git
-      ref: v0.1.0
+      ref: v0.2.0
       path: packages/onesay_core
 ```
 

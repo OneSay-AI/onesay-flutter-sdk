@@ -213,7 +213,9 @@ typedef OneSaySleepCallback = Future<void> Function(
 final class OneSayTokenSourceCore {
   static const int maxRoomPreparationAttempts = 20;
   static const int maxRoomPreparationRetryDelayMs = 5000;
-  static const String defaultDeviceAgentProfile = 'voice.realtime.v1';
+  /// The default agent profile for Mode C device-initiated calls: `call`, the Environment's realtime Agent, the one
+  /// profile OneSay offers. The service refuses any other profile with `resource_not_found`.
+  static const String defaultDeviceAgentProfile = 'call';
   static const int _guestSecretLength = 43;
 
   OneSayTokenSourceCore({

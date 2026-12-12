@@ -37,7 +37,7 @@ Add OneSay realtime voice and hardware companion workflows to Flutter and Dart a
 
 ## Installation
 
-Add the Git dependency in your Flutter app's `pubspec.yaml` pinned to tag `v0.1.0`:
+Add the Git dependency in your Flutter app's `pubspec.yaml` pinned to tag `v0.2.0`:
 
 ```yaml
 dependencies:
@@ -45,7 +45,7 @@ dependencies:
   onesay_flutter:
     git:
       url: https://github.com/OneSay-AI/onesay-flutter-sdk.git
-      ref: v0.1.0
+      ref: v0.2.0
       path: packages/onesay_flutter
 ```
 
@@ -56,7 +56,7 @@ dependencies:
   onesay_core:
     git:
       url: https://github.com/OneSay-AI/onesay-flutter-sdk.git
-      ref: v0.1.0
+      ref: v0.2.0
       path: packages/onesay_core
 ```
 

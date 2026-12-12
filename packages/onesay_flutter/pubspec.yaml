@@ -1,6 +1,6 @@
 name: onesay_flutter
 description: Thin Flutter bridge composing OneSay Control API and pre-join TokenSource directly with unmodified upstream LiveKit livekit_client.
-version: 0.1.0
+version: 0.2.0
 repository: https://github.com/OneSay-AI/onesay-flutter-sdk
 
 environment:

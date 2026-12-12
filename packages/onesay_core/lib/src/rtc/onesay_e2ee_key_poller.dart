@@ -241,13 +241,13 @@ final class OneSayE2eeKeyPoller {
     // Validate all receiver and sender entries up front before mutating the keyring.
     final List<_ValidatedKeyEntry> validatedReceivers = <_ValidatedKeyEntry>[];
     for (final RTCMediaKeyReceiver receiver in resource.receivers) {
-      validatedReceivers.addAll(_validateEntries(receiver.keys, receiver.publisherIdentity));
+      validatedReceivers.addAll(_validateEntries(receiver.keys ?? const <RTCMediaKeyEntry>[], receiver.publisherIdentity));
     }
 
     List<_ValidatedKeyEntry> validatedSender = <_ValidatedKeyEntry>[];
     final RTCMediaKeySender? sender = resource.sender;
     if (sender != null) {
-      validatedSender = _validateEntries(sender.keys, sender.publisherIdentity)
+      validatedSender = _validateEntries(sender.keys ?? const <RTCMediaKeyEntry>[], sender.publisherIdentity)
         ..sort((_ValidatedKeyEntry a, _ValidatedKeyEntry b) => a.epoch.compareTo(b.epoch));
     }
 
