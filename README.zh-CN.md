@@ -4,7 +4,7 @@
 
 为Flutter与Dart应用接入OneSay实时语音与硬件伴侣能力：基于OpenAPI生成的确定性中枢API契约、直接组合未修改上游LiveKit `livekit_client` `Room`与`Session`的加入前`TokenSource`、访客内容同意及RFC 8628硬件配对，使用Dart 3编写。
 
-**预览版** · Dart 3.4+ / Flutter 3.22+ · iOS、Android、macOS、Windows、Linux、Web · [English](README.md) | [简体中文](README.zh-CN.md)
+**预览版** · Dart 3.4+ / Flutter 3.27+ · iOS、Android、macOS、Windows、Linux、Web · [English](README.md) | [简体中文](README.zh-CN.md)
 
 > 预览期间API可能变化。
 
@@ -16,7 +16,7 @@
 | 加入前准入模式 | 支持访客通话链接（`POST /v1/agent-calls/join`，内置内存态`rejoin_secret`轮换）、已认证房间准入（`POST /v1/rtc/connections`，内置HTTP 202准备态重试）及设备发起通话（`POST /v1/devices/{deviceId}/agent-calls`） |
 | 原生音频控制权 | 未修改上游`livekit_client`（经由`flutter_webrtc`）独占管理iOS `AVAudioSession`与Android `AudioManager`语音路由及硬件回声消除 |
 | 访客内容同意 | 提供单调`(state, epoch)`状态机`OneSayConsentStateMachine`（`Stream`）、非侵入式`EventsListener<RoomEvent>`监听器（`OneSayConsentObserver`）以及直接席位授予/撤回接口 |
-| 可选E2EE密钥投递 | `OneSayE2eeKeyPoller`（内置纯Dart RFC 5869 HKDF-SHA256派生）与`OneSayE2eeKeyProvider`将OneSay媒体密钥直接接入上游`BaseKeyProvider`与`E2EEOptions` |
+| 可选E2EE媒体密钥 | `OneSayMediaKeyController`与`OneSayE2eeKeyProvider`把OneSay媒体密钥装入上游`BaseKeyProvider`（经HKDF派生帧密钥，与JavaScript SDK一致）与只加密媒体的`E2EEOptions`：加入时获取一次，此后在收到经LiveKit数据下发的服务端轮换通知、重连，或E2EE失败、收到尚无密钥的轨道后有界自愈时刷新，不做轮询 |
 | 硬件伴侣配对 | 提供带重复参数拒绝与Crockford Base32规范化的RFC 8628二维码URL解析（`OneSayHardwarePairing`），支持`lookupDevicePairing`、`claimDevicePairing`与`listMyDevices` |
 | 零外部依赖纯Dart核心 | `packages/onesay_core`仅使用Dart标准库（纯Dart RFC 6234 SHA-256、RFC 2104 HMAC-SHA256、RFC 5869 HKDF-SHA256、有界`DartIoOneSayTransport`），可完全离线通过`dart analyze --fatal-infos --fatal-warnings`与契约测试 |
 
@@ -24,28 +24,28 @@
 
 | 包模块 | 运行环境 | 职责 |
 | --- | --- | --- |
-| `packages/onesay_core` | 纯Dart 3（零外部依赖） | 生成的OpenAPI 3.1操作描述与不可变DTO、`OneSayControlClient`、有界`DartIoOneSayTransport`（中枢`1 MiB` / RTC与访客`64 KiB`）、`OneSayCrypto`（SHA-256 / HMAC-SHA256 / HKDF-SHA256）、`OneSayCanonicalJson`、`OneSayConsentDigest`、`OneSayIdempotency`、`OneSayError`、`OneSayHardwarePairing`、`OneSayTokenSourceCore`、`OneSayConsentStateMachine`、`OneSayE2eeKeyPoller`以及`fetchCallEndReason` |
-| `packages/onesay_flutter` | Flutter（`livekit_client: ^2.6.0`） | 面向未修改上游[`livekit/client-sdk-flutter`](https://github.com/livekit/client-sdk-flutter)的薄桥接层，提供`OneSayTokenSource`、`OneSayConsentObserver`与`OneSayE2eeKeyProvider` |
+| `packages/onesay_core` | 纯Dart 3（零外部依赖） | 生成的OpenAPI 3.1操作描述与不可变DTO、`OneSayControlClient`、有界`DartIoOneSayTransport`（中枢`1 MiB` / RTC与访客`64 KiB`）、`OneSayCrypto`（SHA-256 / HMAC-SHA256 / HKDF-SHA256）、`OneSayCanonicalJson`、`OneSayConsentDigest`、`OneSayIdempotency`、`OneSayError`、`OneSayHardwarePairing`、`OneSayTokenSourceCore`、`OneSayConsentStateMachine`、`OneSayMediaKeyController`以及`fetchCallEndReason` |
+| `packages/onesay_flutter` | Flutter（`livekit_client: ^2.9.0`） | 面向未修改上游[`livekit/client-sdk-flutter`](https://github.com/livekit/client-sdk-flutter)的薄桥接层，提供`OneSayTokenSource`、`OneSayConsentObserver`与`OneSayE2eeKeyProvider` |
 | `examples/agent_starter_flutter` | Flutter Material应用 | 完整示例应用，结合标准`livekit_client` `Room`、`OneSayTokenSource`、`OneSayConsentObserver`、访客内容同意控制与RFC 8628硬件配对 |
 
 ## 环境要求
 
 - **Dart 3.4或更高版本：** `packages/onesay_core`零外部Pub依赖，可在任何Dart SDK环境中直接分析与测试。
-- **Flutter 3.22或更高版本：** 适用于`packages/onesay_flutter`与`examples/agent_starter_flutter`。
-- **上游LiveKit Flutter SDK：** `packages/onesay_flutter`依赖未修改上游[`livekit/client-sdk-flutter`](https://github.com/livekit/client-sdk-flutter)（`livekit_client: ^2.6.0`）。
+- **Flutter 3.27或更高版本（Dart 3.6或更高版本）：** 适用于`packages/onesay_flutter`与`examples/agent_starter_flutter`。
+- **上游LiveKit Flutter SDK：** `packages/onesay_flutter`依赖未修改上游[`livekit/client-sdk-flutter`](https://github.com/livekit/client-sdk-flutter)（`livekit_client: ^2.9.0`）。
 - **OneSay账号和项目。** 默认连接`OneSayEnvironment.production`（`https://api.onesay.com`）。如需连接其他地域节点，请传入`OneSayEnvironment.custom(baseUrl)`；实时媒体地址由加入前准入响应动态下发。
 
 ## 安装
 
-在Flutter应用的`pubspec.yaml`中通过Git依赖引入并固定到标签`v0.2.0`：
+在Flutter应用的`pubspec.yaml`中通过Git依赖引入并固定到标签`v0.2.1`：
 
 ```yaml
 dependencies:
-  livekit_client: ^2.6.0
+  livekit_client: ^2.9.0
   onesay_flutter:
     git:
       url: https://github.com/OneSay-AI/onesay-flutter-sdk.git
-      ref: v0.2.0
+      ref: v0.2.1
       path: packages/onesay_flutter
 ```
 
@@ -56,7 +56,7 @@ dependencies:
   onesay_core:
     git:
       url: https://github.com/OneSay-AI/onesay-flutter-sdk.git
-      ref: v0.2.0
+      ref: v0.2.1
       path: packages/onesay_core
 ```
 
@@ -130,8 +130,8 @@ client.close();
 
 ## 验证范围说明
 
-- `packages/onesay_core`（中枢客户端、纯Dart SHA-256 / HMAC-SHA256 / HKDF-SHA256、规范JSON与同意摘要、RFC 8628硬件配对、`OneSayTokenSourceCore`、`OneSayConsentStateMachine`、`OneSayE2eeKeyPoller`、本地回环`HttpServer`传输测试及契约向量）已在Dart 3下通过`dart analyze --fatal-infos --fatal-warnings`（`No issues found!`）与`dart run packages/onesay_core/tool/verify_conformance.dart`。
-- `packages/onesay_flutter`对接`livekit_client: ^2.6.0`与`examples/agent_starter_flutter`的应用级编译链接需要Flutter SDK（`flutter pub get` / `flutter test`），端到端麦克风权限与硬件回声消除需在iOS/Android真机上验证。
+- `packages/onesay_core`（中枢客户端、纯Dart SHA-256 / HMAC-SHA256 / HKDF-SHA256、规范JSON与同意摘要、RFC 8628硬件配对、`OneSayTokenSourceCore`、`OneSayConsentStateMachine`、`OneSayMediaKeyController`、本地回环`HttpServer`传输测试及契约向量）已在Dart 3下通过`dart analyze --fatal-infos --fatal-warnings`（`No issues found!`）与`dart run packages/onesay_core/tool/verify_conformance.dart`。
+- `packages/onesay_flutter`对接`livekit_client: ^2.9.0`与`examples/agent_starter_flutter`的应用级编译链接需要Flutter SDK（`flutter pub get` / `flutter test`），端到端麦克风权限与硬件回声消除需在iOS/Android真机上验证。
 
 ## 示例
 

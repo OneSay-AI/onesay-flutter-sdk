@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "onesay-flutter-sdk",
-  "version": "v0.2.0",
+  "version": "v0.2.1",
   "files": [
     {
       "path": ".gitattributes",
@@ -15,13 +15,13 @@
     },
     {
       "path": "CHANGELOG.md",
-      "bytes": 3249,
-      "sha256": "f88356ee45a4a5e81564ae1c2226183f14b07f5cde3bc8a2fd14d4295cfe61b0"
+      "bytes": 8107,
+      "sha256": "536b4850e39cc81e7426309bed524515ee0f13616243f0ee4663ffec8913bc8c"
     },
     {
       "path": "CHANGELOG.zh-CN.md",
-      "bytes": 3140,
-      "sha256": "d5dfbbf18dfdd13fe8a816cc9fab6aadd07d40a114c0345a0c423fd2f4b7f64c"
+      "bytes": 7832,
+      "sha256": "0331364fd90232aa15af42b48a791246ecfeb83c1b904a1fa1620852191ec0b6"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -45,28 +45,28 @@
     },
     {
       "path": "README.md",
-      "bytes": 10154,
-      "sha256": "e55feb1c0f24a8d348c92cf643ed91dbc6e3f4c0001b747125f58da04a49be33"
+      "bytes": 10382,
+      "sha256": "4d28e7deb0ab13afced94e163b87a92ad400283d7e17759a11b9915c00226fd6"
     },
     {
       "path": "README.zh-CN.md",
-      "bytes": 9855,
-      "sha256": "8e8aa3d4de0f94dad76e573d188dcee1dda95174b4825d9b65f5eee1c6b47a41"
+      "bytes": 10101,
+      "sha256": "c9d10c6e92ecf6db8394aaa2ce58a3226e2147fcaccc2ace70fd91024bc2bffd"
     },
     {
       "path": "SECURITY.md",
       "bytes": 1754,
-      "sha256": "8d3daca781525612bfee4d7105802d44c22717e839943cd86adc5620fe158e11"
+      "sha256": "c945698ce7366ba86a06821583b11924ea2b71e75a5d0836c6845eca6803a5df"
     },
     {
       "path": "SECURITY.zh-CN.md",
       "bytes": 1582,
-      "sha256": "3cf81ad50a6ddf0308807884d3f20a43181ae7b905cb7fc1d78afbafafb38757"
+      "sha256": "7d7486c0f7e8af993557095be05231b9f6558eaafe3c4f872ef75e05d10fdf15"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
       "bytes": 868,
-      "sha256": "31e61104ecd4d1f129b394157d62a80aee49b2ac4a2980514e13c4afb8ec0b72"
+      "sha256": "712192f9cb9f84a6ceb2ce55dc899b71b1abf1999cd29eee8a9f1b7fb6cc7ed9"
     },
     {
       "path": "analysis_options.yaml",
@@ -95,13 +95,13 @@
     },
     {
       "path": "docs/QUICKSTART.md",
-      "bytes": 6528,
-      "sha256": "8217aa79e03a168a18110bea773c4c5d334f34c679fb245db96f995320bd3633"
+      "bytes": 8829,
+      "sha256": "92eedbbe42757551786858917ce96eb8f41af780a37ebf16e0e7a1a249481f42"
     },
     {
       "path": "docs/QUICKSTART.zh-CN.md",
-      "bytes": 6444,
-      "sha256": "3140da6449d5c90873a32ec15d1df256aa6b2c602652d6e1124a1c1951a26b73"
+      "bytes": 8677,
+      "sha256": "0bd51ace9f31b2b3cb20cd4e18784957b3ade02d497857947f5cd9bf3bb4bc18"
     },
     {
       "path": "examples/agent_starter_flutter/README.md",
@@ -121,7 +121,7 @@
     {
       "path": "examples/agent_starter_flutter/pubspec.yaml",
       "bytes": 446,
-      "sha256": "fa3811b65a06cfbd6491f3c46687b84e1409bfd96203b3b87b39eb05f4b2e90d"
+      "sha256": "dd80aba5d31e13b70336efb7b313587b5c5e654e93ab0c5b9a87ed16a90a639a"
     },
     {
       "path": "packages/onesay_core/analysis_options.yaml",
@@ -130,18 +130,18 @@
     },
     {
       "path": "packages/onesay_core/lib/onesay_core.dart",
-      "bytes": 774,
-      "sha256": "a8aa523bd663f54aea3a853d186c5b33879902a87a286f0b7ccecb4ea801f325"
+      "bytes": 779,
+      "sha256": "b12408b6cd64e913d23d6f6d56409afe7008bf8d3048ee4b3cd49154c731eca9"
     },
     {
       "path": "packages/onesay_core/lib/src/control/generated/generated_models.dart",
-      "bytes": 71796,
-      "sha256": "c5c1ecc781547d8b5cfb429e14611898063b54afc1ab74e732cb9fe782d1b62e"
+      "bytes": 73107,
+      "sha256": "a1cfc790c0b1c7a8625ca790f62cb355058c502d2b514e30c24b7709da225462"
     },
     {
       "path": "packages/onesay_core/lib/src/control/generated/generated_spec.dart",
-      "bytes": 151937,
-      "sha256": "0942e22beecd1aae51a1fa8a87539a27f59d4581b27ff3fc80ea433a9ea05dfd"
+      "bytes": 153316,
+      "sha256": "4b3228de1df0214ed2f87e34e26c43d0390abe14279f43099bbf7a57fa84c34b"
     },
     {
       "path": "packages/onesay_core/lib/src/control/onesay_canonical_json.dart",
@@ -184,9 +184,9 @@
       "sha256": "f54af21ccff35c0a3f81c8a745b9464cfe06b93d8927e77c49e93478a489e543"
     },
     {
-      "path": "packages/onesay_core/lib/src/rtc/onesay_e2ee_key_poller.dart",
-      "bytes": 18241,
-      "sha256": "47a68a4edaa668a84a8a3d497ba9e0dd089840bfa21f1d01fe757b91b090f55d"
+      "path": "packages/onesay_core/lib/src/rtc/onesay_media_key_controller.dart",
+      "bytes": 27368,
+      "sha256": "251d5e2f6dfb1be2677f357a700f60c97d3bab44eac668f8e9e0a0ec410a20b3"
     },
     {
       "path": "packages/onesay_core/lib/src/rtc/onesay_token_source_core.dart",
@@ -196,12 +196,12 @@
     {
       "path": "packages/onesay_core/pubspec.yaml",
       "bytes": 316,
-      "sha256": "96d8292feca611be7309253fc1471c3d8e8e844e3ad440703ebde12f1c5426f4"
+      "sha256": "7731b8c7e26c75f1279156d1e8072cebbe57800f37ffe64ef087d4cf3ac82d79"
     },
     {
       "path": "packages/onesay_core/tool/verify_conformance.dart",
-      "bytes": 74429,
-      "sha256": "7b23b4e323716b2567f1a760cad46754ecac4f95b0d60f393d88b474fad01d1e"
+      "bytes": 97430,
+      "sha256": "22f998225f3e3fb974b39a9065705c6313a7b4725ee4e31fcdf8eb99e1c9d2a1"
     },
     {
       "path": "packages/onesay_flutter/analysis_options.yaml",
@@ -220,8 +220,8 @@
     },
     {
       "path": "packages/onesay_flutter/lib/src/onesay_e2ee_key_provider.dart",
-      "bytes": 5399,
-      "sha256": "02d1626ac64432eefd55b9f9b1f33652f87532fd739876ed447cc1e591b940af"
+      "bytes": 12387,
+      "sha256": "930935ac88a7fb9af02c624564765341dd3b866ada11f39dbe1a426565be3b53"
     },
     {
       "path": "packages/onesay_flutter/lib/src/onesay_token_source.dart",
@@ -230,8 +230,8 @@
     },
     {
       "path": "packages/onesay_flutter/pubspec.yaml",
-      "bytes": 409,
-      "sha256": "42c3b05bb1e7a8358801f46fd6d035e2dfcd1533f3a102af7ff8c4f950b4e615"
+      "bytes": 650,
+      "sha256": "56a0ab2eb6fead40ab80c42e5ec39f8ae4cee30837d0c58967950abd8717d954"
     }
   ]
 }

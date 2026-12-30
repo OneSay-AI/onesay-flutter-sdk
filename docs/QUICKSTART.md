@@ -6,7 +6,7 @@ Connect a Flutter app to a OneSay AI Agent voice call using unmodified `livekit_
 
 ## Prerequisites
 
-- Dart 3.4+ and Flutter 3.22+.
+- Dart 3.4+ for `onesay_core`, and Flutter 3.27+ (Dart 3.6+) for `onesay_flutter`.
 - Platform microphone permissions configured (`NSMicrophoneUsageDescription` on iOS; `RECORD_AUDIO`, `INTERNET`, `MODIFY_AUDIO_SETTINGS`, `BLUETOOTH_CONNECT`, and Android 14+ `FOREGROUND_SERVICE_MICROPHONE` on Android).
 - A OneSay account and project. Defaults to `OneSayEnvironment.production` (`https://api.onesay.com`); pass `OneSayEnvironment.custom(baseUrl)` for another regional node.
 - For guest AI Agent calls: a 43-character `join_secret` minted by your backend or Agent Call Link.
@@ -18,11 +18,11 @@ Add `onesay_flutter` and `livekit_client` in `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  livekit_client: ^2.6.0
+  livekit_client: ^2.9.0
   onesay_flutter:
     git:
       url: https://github.com/OneSay-AI/onesay-flutter-sdk.git
-      ref: v0.2.0
+      ref: v0.2.1
       path: packages/onesay_flutter
 ```
 
@@ -61,10 +61,30 @@ final OneSayConsentObserver observer = OneSayConsentObserver.fromTokenSource(
 );
 await observer.attach(room);
 
-// Grant or withdraw consent using the active guest token source's in-memory seat secrets:
-await tokenSource.grantVisitorConsent(noticeVersion: 'v1');
-await tokenSource.withdrawVisitorConsent();
+// The visitor's own press sends one request; a failure is shown and never repeated by code.
+final Widget allowButton = ElevatedButton(
+  onPressed: () async {
+    try {
+      await tokenSource.grantVisitorConsent(noticeVersion: 'v1');
+    } on Object {
+      showMessage("We couldn't confirm your choice. Please press again.");
+    }
+  },
+  child: const Text('Allow'),
+);
+final Widget withdrawButton = ElevatedButton(
+  onPressed: () async {
+    try {
+      await tokenSource.withdrawVisitorConsent();
+    } on Object {
+      showMessage("We couldn't confirm the withdrawal. Please press again.");
+    }
+  },
+  child: const Text('Withdraw'),
+);
 ```
+
+**Only the visitor's own press gives or withdraws Consent.** Call the grant and withdraw methods only in the handler of that press: never at the join, on a reconnect, on a timer or in the background. One press sends one request. When it fails or no answer arrives, say that it is not confirmed and let the visitor press again; code never repeats it, even when the error is marked retryable. Until then, show Consent as unconfirmed, not as declined: the request may already have taken effect. Show Consent as withdrawn only after the request has succeeded.
 
 ## 4. End the call cleanly
 
@@ -102,25 +122,36 @@ await room.connect(credentials.serverUrl, credentials.participantToken);
 
 `OneSayTokenSourceCore` automatically retries HTTP `202` Room preparation responses with bounded `:ready-<n>` idempotency keys.
 
-## 6. Opt-in E2EE media key delivery
+## 6. Opt-in E2EE media keys
+
+For a connection admitted with media encryption, take `connectionId`, `roomId` and `connectionGeneration` from the admission (`tokenSource.core.lastAdmission`):
 
 ```dart
 final OneSayE2eeKeyProvider e2ee = await OneSayE2eeKeyProvider.create(
   control: control,
   connectionId: connectionId,
+  roomId: roomId,
   connectionGeneration: connectionGeneration,
+  onFailed: (OneSayError error) {
+    // A background key refresh failed; installed keys stay and the call continues.
+  },
 );
 
 final Room room = Room(
-  roomOptions: RoomOptions(encryption: e2ee.e2eeOptions),
+  // ignore: deprecated_member_use
+  roomOptions: RoomOptions(e2eeOptions: e2ee.e2eeOptions), // media only, like the JavaScript SDK
 );
 e2ee.attachRoom(room);
-e2ee.start();
+await e2ee.refresh(); // Join-time keys: throws, and the join fails closed, if they cannot be installed.
 await room.connect(credentials.serverUrl, credentials.participantToken);
 
-// Stop key polling cleanly after Room disconnects:
-// e2ee.stop();
+// After the Room disconnects:
+// await e2ee.stop();
 ```
+
+`RoomOptions.e2eeOptions` encrypts media only, like the JavaScript SDK; upstream's newer `RoomOptions.encryption` also encrypts data packets, which not every OneSay participant can read. Frame keys are derived with HKDF, so they match the JavaScript SDK and the other OneSay SDKs.
+
+Keys are fetched once at join. `attachRoom` listens to the stock `Room` events and fetches keys again only when the server sends a rotation notice (LiveKit data on topic `onesay.e2ee.rotate` with no sender participant), when the Room reconnects, or, with a bounded backoff, after a track E2EE failure or a track from a publisher without a key. There is no polling. Receiver keys are installed before the local sender key, and the sender's key index is then activated, so local tracks published later use it too.
 
 ## 7. Hardware companion QR pairing (RFC 8628)
 

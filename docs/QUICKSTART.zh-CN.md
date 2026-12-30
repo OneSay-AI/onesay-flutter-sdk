@@ -6,7 +6,7 @@
 
 ## 准备工作
 
-- Dart 3.4+与Flutter 3.22+。
+- `onesay_core`需要Dart 3.4+，`onesay_flutter`需要Flutter 3.27+（Dart 3.6+）。
 - 配置平台麦克风权限（iOS `Info.plist`中的`NSMicrophoneUsageDescription`；Android `AndroidManifest.xml`中的`RECORD_AUDIO`、`INTERNET`、`MODIFY_AUDIO_SETTINGS`、`BLUETOOTH_CONNECT`与Android 14+ `FOREGROUND_SERVICE_MICROPHONE`）。
 - OneSay账号和项目。默认连接`OneSayEnvironment.production`（`https://api.onesay.com`）；连接其他地域节点时传入`OneSayEnvironment.custom(baseUrl)`。
 - 访客AI Agent通话：由自有后端或通话链接签发的43位`join_secret`。
@@ -18,11 +18,11 @@
 
 ```yaml
 dependencies:
-  livekit_client: ^2.6.0
+  livekit_client: ^2.9.0
   onesay_flutter:
     git:
       url: https://github.com/OneSay-AI/onesay-flutter-sdk.git
-      ref: v0.2.0
+      ref: v0.2.1
       path: packages/onesay_flutter
 ```
 
@@ -61,10 +61,30 @@ final OneSayConsentObserver observer = OneSayConsentObserver.fromTokenSource(
 );
 await observer.attach(room);
 
-// 使用当前访客TokenSource内存中的席位凭据授予或撤回内容同意：
-await tokenSource.grantVisitorConsent(noticeVersion: 'v1');
-await tokenSource.withdrawVisitorConsent();
+// 由访客自己按下，按一次只发一次请求；失败时告诉访客，代码不重发。
+final Widget allowButton = ElevatedButton(
+  onPressed: () async {
+    try {
+      await tokenSource.grantVisitorConsent(noticeVersion: 'v1');
+    } on Object {
+      showMessage("We couldn't confirm your choice. Please press again.");
+    }
+  },
+  child: const Text('Allow'),
+);
+final Widget withdrawButton = ElevatedButton(
+  onPressed: () async {
+    try {
+      await tokenSource.withdrawVisitorConsent();
+    } on Object {
+      showMessage("We couldn't confirm the withdrawal. Please press again.");
+    }
+  },
+  child: const Text('Withdraw'),
+);
 ```
+
+**只有访客自己按下，才能给出或撤回用户同意。** 授予和撤回方法只能在访客按下按钮的处理函数里调用，不能在加入、重连、定时器或后台调用。按一次只发一次请求。请求失败或没有收到答复时，告诉访客尚未确认，由访客再按一次；即使错误标记为可重试，也不要用代码自动重发。收到确认之前，状态应显示为“未确认”，不要显示为“未同意”，因为请求可能已经生效。只有撤回请求成功后，才能显示已撤回。
 
 ## 4. 干净结束通话
 
@@ -102,25 +122,36 @@ await room.connect(credentials.serverUrl, credentials.participantToken);
 
 `OneSayTokenSourceCore`会自动按有界`:ready-<n>`幂等键重试HTTP `202`房间准备响应。
 
-## 6. 可选E2EE媒体密钥投递
+## 6. 可选E2EE媒体密钥
+
+对于以媒体加密方式准入的连接，从准入结果（`tokenSource.core.lastAdmission`）中取得`connectionId`、`roomId`与`connectionGeneration`：
 
 ```dart
 final OneSayE2eeKeyProvider e2ee = await OneSayE2eeKeyProvider.create(
   control: control,
   connectionId: connectionId,
+  roomId: roomId,
   connectionGeneration: connectionGeneration,
+  onFailed: (OneSayError error) {
+    // 后台刷新密钥失败；已安装的密钥保留，通话继续。
+  },
 );
 
 final Room room = Room(
-  roomOptions: RoomOptions(encryption: e2ee.e2eeOptions),
+  // ignore: deprecated_member_use
+  roomOptions: RoomOptions(e2eeOptions: e2ee.e2eeOptions), // 只加密媒体，与JavaScript SDK一致
 );
 e2ee.attachRoom(room);
-e2ee.start();
+await e2ee.refresh(); // 加入时的密钥：无法安装时抛出异常，加入随之失败。
 await room.connect(credentials.serverUrl, credentials.participantToken);
 
-// 通话断开后停止密钥轮询并解绑Room：
-// e2ee.stop();
+// 房间断开后：
+// await e2ee.stop();
 ```
+
+`RoomOptions.e2eeOptions`只加密媒体，与JavaScript SDK一致；上游较新的`RoomOptions.encryption`还会加密数据包，并非每个OneSay参与者都能解密。帧密钥经HKDF派生，因此与JavaScript SDK及其他OneSay SDK一致。
+
+密钥在加入时获取一次。`attachRoom`监听标准`Room`的事件，只有在服务端发来轮换通知（主题为`onesay.e2ee.rotate`、没有发送方参与者的LiveKit数据）、房间重连，或轨道E2EE失败、收到尚无密钥的发布者轨道（按有界退避）时才再次获取密钥，不做轮询。接收端密钥先于本地发送端密钥安装，随后激活发送端的密钥索引，之后发布的本地轨道同样使用该索引。
 
 ## 7. 硬件伴侣二维码配对（RFC 8628）
 

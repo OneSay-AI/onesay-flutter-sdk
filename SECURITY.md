@@ -24,7 +24,7 @@ During the preview, security fixes go to the latest published version only.
 
 ## Dependencies
 
-`packages/onesay_core` has zero external Pub dependencies. `packages/onesay_flutter` depends on `livekit_client` (`^2.6.0`), listed in `THIRD_PARTY_NOTICES.md`. Your app's `pubspec.lock` records the exact versions resolved for your build. If you find a problem that you believe lies in a dependency, report it to OneSay as above; you may also report it to its maintainers.
+`packages/onesay_core` has zero external Pub dependencies. `packages/onesay_flutter` depends on `livekit_client` (`^2.9.0`), listed in `THIRD_PARTY_NOTICES.md`. Your app's `pubspec.lock` records the exact versions resolved for your build. If you find a problem that you believe lies in a dependency, report it to OneSay as above; you may also report it to its maintainers.
 
 ## Your responsibilities
 

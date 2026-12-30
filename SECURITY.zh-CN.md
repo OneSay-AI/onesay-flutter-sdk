@@ -24,7 +24,7 @@
 
 ## 依赖
 
-`packages/onesay_core`零外部Pub依赖。`packages/onesay_flutter`依赖`livekit_client`（`^2.6.0`），列于`THIRD_PARTY_NOTICES.md`。应用自身的`pubspec.lock`记录构建时实际解析的版本。如果你认为问题出在某个依赖中，请按上述方式告诉OneSay，也可以向其维护者报告。
+`packages/onesay_core`零外部Pub依赖。`packages/onesay_flutter`依赖`livekit_client`（`^2.9.0`），列于`THIRD_PARTY_NOTICES.md`。应用自身的`pubspec.lock`记录构建时实际解析的版本。如果你认为问题出在某个依赖中，请按上述方式告诉OneSay，也可以向其维护者报告。
 
 ## 你的责任
 

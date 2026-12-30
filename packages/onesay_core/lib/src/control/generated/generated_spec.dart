@@ -1,15 +1,15 @@
-// Generated from OneSay canonical specs (SHA-256: 57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa). DO NOT EDIT.
+// Generated from OneSay canonical specs (SHA-256: 420a29b11204e51c46186cd6f814146ba35c8abce5808ab228c44376cb5c8ca9). DO NOT EDIT.
 
-const String oneSaySpecSha256 = '57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa';
+const String oneSaySpecSha256 = '420a29b11204e51c46186cd6f814146ba35c8abce5808ab228c44376cb5c8ca9';
 const String oneSayDefaultProductionBaseUrl = 'https://api.onesay.com';
 
 abstract final class OneSaySpecMetadata {
   static const String specSha256 = oneSaySpecSha256;
-  static const int currentContractProtocol = 8;
+  static const int currentContractProtocol = 11;
   static const int sdkContractProtocol = 5;
-  static const List<int> servedContractProtocols = <int>[5, 6, 7, 8];
+  static const List<int> servedContractProtocols = <int>[5, 6, 7, 8, 9, 10, 11];
   static const int operationCount = 193;
-  static const int errorCodeCount = 104;
+  static const int errorCodeCount = 112;
   static const String registryDigestHeader = 'OneSay-Registry-Digest';
   static const String idempotencyKeyHeader = 'Idempotency-Key';
   static const String delegationIdHeader = 'OneSay-Delegation-Id';
@@ -146,7 +146,10 @@ enum OneSayContractProtocol {
   v5(5, 'b442540b23c2af9877d21bd0a993e9be041fc7970c6f92ea9703a0402a15fbd7', true),
   v6(6, 'a4c96fea09f5a2f0b9dd7587208f2d85a7c51db65a6b53a283a3960d8460c24b', true),
   v7(7, '24a36dbdc049996010ac0bfe5a209967d9f23dc7f7915a7f979363eb9f1fedd5', true),
-  v8(8, '4f49b0e27f0fd7c3e158ea8b64a6b3225de862aed4745483342ffbc789b60227', true);
+  v8(8, '4f49b0e27f0fd7c3e158ea8b64a6b3225de862aed4745483342ffbc789b60227', true),
+  v9(9, '7aafc612011dbf95ff651fcc81d7dd503045184d02ed2342c75f7d4fc177285b', true),
+  v10(10, 'b3f1e7772a569b71650ce0c1c1486f4eb34395c8e16430a05ead76a56cd62432', true),
+  v11(11, '2470b44be9e7ffc33ea3adbd3036dcd50dd0f72d298d21e03ca1d6832b6b4e2c', true);
 
   const OneSayContractProtocol(this.version, this.digest, this.served);
 
@@ -156,7 +159,7 @@ enum OneSayContractProtocol {
 
   String get registryDigest => digest;
 
-  static const OneSayContractProtocol current = OneSayContractProtocol.v8;
+  static const OneSayContractProtocol current = OneSayContractProtocol.v11;
   static const OneSayContractProtocol sdkDefault = OneSayContractProtocol.v5;
 
   static OneSayContractProtocol? fromVersion(int version) {
@@ -175,6 +178,7 @@ enum OneSayContractProtocol {
 }
 
 enum OneSayErrorCode {
+  aclListFull('acl_list_full', 409, false, 'resource'),
   agentBusy('agent_busy', 409, true, 'resource'),
   agentControlTimeout('agent_control_timeout', 504, true, 'task_provider'),
   agentControlUnsupported('agent_control_unsupported', 409, false, 'resource'),
@@ -205,6 +209,7 @@ enum OneSayErrorCode {
   capabilityRegistryMismatch('capability_registry_mismatch', 409, false, 'protocol'),
   capabilityRevisionConflict('capability_revision_conflict', 409, false, 'resource'),
   capacityBusy('capacity_busy', 429, true, 'quota_rate'),
+  capacityExceeded('capacity_exceeded', 409, false, 'resource'),
   catalogDraftStale('catalog_draft_stale', 409, false, 'resource'),
   clientAudioCaptureFailed('client_audio_capture_failed', null, true, 'client_esp32'),
   clientBufferOverflow('client_buffer_overflow', null, false, 'client_esp32'),
@@ -234,8 +239,12 @@ enum OneSayErrorCode {
   grantMissing('grant_missing', 403, false, 'authorization'),
   heartbeatTimeout('heartbeat_timeout', 408, true, 'protocol'),
   idempotencyConflict('idempotency_conflict', 409, false, 'request'),
+  memoryBackendUnavailable('memory_backend_unavailable', 422, false, 'validation'),
+  memoryConfigInvalid('memory_config_invalid', 422, false, 'validation'),
+  memoryConfigUnsupported('memory_config_unsupported', 422, false, 'validation'),
   messageIdConflict('message_id_conflict', 409, false, 'protocol'),
   messageInvalid('message_invalid', 400, false, 'protocol'),
+  noActiveTurn('no_active_turn', 409, false, 'resource'),
   noSpeech('no_speech', 422, false, 'task_provider'),
   oauthClientNotAllowed('oauth_client_not_allowed', 403, false, 'agent'),
   oauthResourceInvalid('oauth_resource_invalid', 401, false, 'agent'),
@@ -262,6 +271,7 @@ enum OneSayErrorCode {
   resourceStateInvalid('resource_state_invalid', 409, false, 'resource'),
   resumeStateExpired('resume_state_expired', 410, false, 'protocol'),
   roomClosed('room_closed', 409, false, 'resource'),
+  sandboxNotConfigured('sandbox_not_configured', 503, false, 'resource'),
   sequenceGap('sequence_gap', 409, true, 'protocol'),
   serviceUnavailable('service_unavailable', 503, true, 'resource'),
   signalNotFound('signal_not_found', 404, false, 'resource'),
@@ -277,6 +287,7 @@ enum OneSayErrorCode {
   tokenAudienceInvalid('token_audience_invalid', 401, false, 'authentication'),
   tokenExpired('token_expired', 401, false, 'authentication'),
   tokenInvalid('token_invalid', 401, false, 'authentication'),
+  unsupportedContent('unsupported_content', 409, false, 'request'),
   usagePipelineUnavailable('usage_pipeline_unavailable', 503, true, 'quota_rate'),
   visitorBusy('visitor_busy', 429, false, 'quota_rate');
 
@@ -288,6 +299,7 @@ enum OneSayErrorCode {
   final String category;
 
   static const Map<String, OneSayErrorCode> _byWireCode = <String, OneSayErrorCode>{
+    'acl_list_full': OneSayErrorCode.aclListFull,
     'agent_busy': OneSayErrorCode.agentBusy,
     'agent_control_timeout': OneSayErrorCode.agentControlTimeout,
     'agent_control_unsupported': OneSayErrorCode.agentControlUnsupported,
@@ -318,6 +330,7 @@ enum OneSayErrorCode {
     'capability_registry_mismatch': OneSayErrorCode.capabilityRegistryMismatch,
     'capability_revision_conflict': OneSayErrorCode.capabilityRevisionConflict,
     'capacity_busy': OneSayErrorCode.capacityBusy,
+    'capacity_exceeded': OneSayErrorCode.capacityExceeded,
     'catalog_draft_stale': OneSayErrorCode.catalogDraftStale,
     'client_audio_capture_failed': OneSayErrorCode.clientAudioCaptureFailed,
     'client_buffer_overflow': OneSayErrorCode.clientBufferOverflow,
@@ -347,8 +360,12 @@ enum OneSayErrorCode {
     'grant_missing': OneSayErrorCode.grantMissing,
     'heartbeat_timeout': OneSayErrorCode.heartbeatTimeout,
     'idempotency_conflict': OneSayErrorCode.idempotencyConflict,
+    'memory_backend_unavailable': OneSayErrorCode.memoryBackendUnavailable,
+    'memory_config_invalid': OneSayErrorCode.memoryConfigInvalid,
+    'memory_config_unsupported': OneSayErrorCode.memoryConfigUnsupported,
     'message_id_conflict': OneSayErrorCode.messageIdConflict,
     'message_invalid': OneSayErrorCode.messageInvalid,
+    'no_active_turn': OneSayErrorCode.noActiveTurn,
     'no_speech': OneSayErrorCode.noSpeech,
     'oauth_client_not_allowed': OneSayErrorCode.oauthClientNotAllowed,
     'oauth_resource_invalid': OneSayErrorCode.oauthResourceInvalid,
@@ -375,6 +392,7 @@ enum OneSayErrorCode {
     'resource_state_invalid': OneSayErrorCode.resourceStateInvalid,
     'resume_state_expired': OneSayErrorCode.resumeStateExpired,
     'room_closed': OneSayErrorCode.roomClosed,
+    'sandbox_not_configured': OneSayErrorCode.sandboxNotConfigured,
     'sequence_gap': OneSayErrorCode.sequenceGap,
     'service_unavailable': OneSayErrorCode.serviceUnavailable,
     'signal_not_found': OneSayErrorCode.signalNotFound,
@@ -390,6 +408,7 @@ enum OneSayErrorCode {
     'token_audience_invalid': OneSayErrorCode.tokenAudienceInvalid,
     'token_expired': OneSayErrorCode.tokenExpired,
     'token_invalid': OneSayErrorCode.tokenInvalid,
+    'unsupported_content': OneSayErrorCode.unsupportedContent,
     'usage_pipeline_unavailable': OneSayErrorCode.usagePipelineUnavailable,
     'visitor_busy': OneSayErrorCode.visitorBusy,
   };
@@ -988,7 +1007,7 @@ const Map<OneSayOperationId, OneSayOperationSpec> oneSayOperations = <OneSayOper
     hasRequestBody: true,
     pathParams: <String>[],
     queryParams: <String>[],
-    summary: 'Claim a pending hardware device pairing session',
+    summary: 'Claim a pending device pairing session',
   ),
   OneSayOperationId.clearAgentDefinitionBrainSecret: OneSayOperationSpec(
     operationId: OneSayOperationId.clearAgentDefinitionBrainSecret,
@@ -1226,7 +1245,7 @@ const Map<OneSayOperationId, OneSayOperationSpec> oneSayOperations = <OneSayOper
     hasRequestBody: true,
     pathParams: <String>[],
     queryParams: <String>[],
-    summary: 'Start a hardware device pairing session',
+    summary: 'Start a device pairing session',
   ),
   OneSayOperationId.createDeviceProvisioningSession: OneSayOperationSpec(
     operationId: OneSayOperationId.createDeviceProvisioningSession,
@@ -1907,7 +1926,7 @@ const Map<OneSayOperationId, OneSayOperationSpec> oneSayOperations = <OneSayOper
     auth: OneSayAuthMode.bearer,
     idempotency: OneSayIdempotencyMode.none,
     minimumProtocol: 1,
-    admitsRegistryDigest: false,
+    admitsRegistryDigest: true,
     isDevicePrincipal: false,
     hasRequestBody: false,
     pathParams: <String>['device_id'],
@@ -2061,7 +2080,7 @@ const Map<OneSayOperationId, OneSayOperationSpec> oneSayOperations = <OneSayOper
     auth: OneSayAuthMode.bearer,
     idempotency: OneSayIdempotencyMode.none,
     minimumProtocol: 3,
-    admitsRegistryDigest: true,
+    admitsRegistryDigest: false,
     isDevicePrincipal: true,
     hasRequestBody: false,
     pathParams: <String>['device_id'],
@@ -2509,7 +2528,7 @@ const Map<OneSayOperationId, OneSayOperationSpec> oneSayOperations = <OneSayOper
     auth: OneSayAuthMode.bearer,
     idempotency: OneSayIdempotencyMode.none,
     minimumProtocol: 1,
-    admitsRegistryDigest: false,
+    admitsRegistryDigest: true,
     isDevicePrincipal: false,
     hasRequestBody: false,
     pathParams: <String>[],
@@ -2541,7 +2560,7 @@ const Map<OneSayOperationId, OneSayOperationSpec> oneSayOperations = <OneSayOper
     isDevicePrincipal: false,
     hasRequestBody: false,
     pathParams: <String>[],
-    queryParams: <String>['cursor', 'environment_id', 'limit', 'project_id'],
+    queryParams: <String>['agent_definition_id', 'application_id', 'cursor', 'environment_id', 'limit', 'project_id', 'scope_kind'],
     summary: 'List the caller\'s integration connections',
   ),
   OneSayOperationId.listMerchantOrders: OneSayOperationSpec(
@@ -2836,7 +2855,7 @@ const Map<OneSayOperationId, OneSayOperationSpec> oneSayOperations = <OneSayOper
     hasRequestBody: true,
     pathParams: <String>[],
     queryParams: <String>[],
-    summary: 'Poll a hardware device pairing session for one-shot credentials',
+    summary: 'Poll a device pairing session for one-shot credentials',
   ),
   OneSayOperationId.publishCatalog: OneSayOperationSpec(
     operationId: OneSayOperationId.publishCatalog,
@@ -3595,6 +3614,7 @@ const Set<OneSayOperationId> oneSayProtocolDeclarationOperations = <OneSayOperat
   OneSayOperationId.getArtifact,
   OneSayOperationId.getCatalog,
   OneSayOperationId.getConsentRequest,
+  OneSayOperationId.getDevice,
   OneSayOperationId.getDeviceConfigurationOptions,
   OneSayOperationId.getDeviceConfigurationOverrides,
   OneSayOperationId.getDeviceFlashConfiguration,
@@ -3602,7 +3622,6 @@ const Set<OneSayOperationId> oneSayProtocolDeclarationOperations = <OneSayOperat
   OneSayOperationId.getEnvironmentDeviceConfiguration,
   OneSayOperationId.getMerchantOrder,
   OneSayOperationId.getOrganizationDeviceConfiguration,
-  OneSayOperationId.getOwnDeviceConfiguration,
   OneSayOperationId.getPayOrder,
   OneSayOperationId.getProjectDeviceConfiguration,
   OneSayOperationId.getPublishedCatalog,
@@ -3617,6 +3636,7 @@ const Set<OneSayOperationId> oneSayProtocolDeclarationOperations = <OneSayOperat
   OneSayOperationId.listAgentDefinitions,
   OneSayOperationId.listArtifacts,
   OneSayOperationId.listCatalogs,
+  OneSayOperationId.listDevices,
   OneSayOperationId.listInboxBindings,
   OneSayOperationId.listMerchantOrders,
   OneSayOperationId.listMyDevices,

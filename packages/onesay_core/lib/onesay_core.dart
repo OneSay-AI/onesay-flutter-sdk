@@ -12,5 +12,5 @@ export 'src/control/onesay_http_transport.dart';
 export 'src/control/onesay_idempotency.dart';
 export 'src/crypto/onesay_crypto.dart';
 export 'src/rtc/onesay_consent_state_machine.dart';
-export 'src/rtc/onesay_e2ee_key_poller.dart';
+export 'src/rtc/onesay_media_key_controller.dart';
 export 'src/rtc/onesay_token_source_core.dart';

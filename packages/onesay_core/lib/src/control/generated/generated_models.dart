@@ -1,4 +1,4 @@
-// Generated from OneSay canonical specs (SHA-256: 57138b3a1336bbc4923ae70efc426ac44cb43eb7efde3582257954776ff03efa). DO NOT EDIT.
+// Generated from OneSay canonical specs (SHA-256: 420a29b11204e51c46186cd6f814146ba35c8abce5808ab228c44376cb5c8ca9). DO NOT EDIT.
 
 String _asString(Object? value, String key) {
   if (value is String) return value;
@@ -1342,6 +1342,8 @@ final class DeviceSummary {
     required this.updatedAt,
     this.lastSeenAt,
     this.revokedAt,
+    this.callSetup,
+    this.lastFirmwareUpdate,
   });
 
   final String id;
@@ -1358,6 +1360,8 @@ final class DeviceSummary {
   final String updatedAt;
   final String? lastSeenAt;
   final String? revokedAt;
+  final Map<String, Object?>? callSetup;
+  final Map<String, Object?>? lastFirmwareUpdate;
 
   factory DeviceSummary.fromJson(Map<String, Object?> json) {
     return DeviceSummary(
@@ -1375,6 +1379,8 @@ final class DeviceSummary {
       updatedAt: _requireString(json, 'updated_at'),
       lastSeenAt: _optionalString(json, 'last_seen_at'),
       revokedAt: _optionalString(json, 'revoked_at'),
+      callSetup: _optionalJsonMap(json, 'call_setup'),
+      lastFirmwareUpdate: _optionalJsonMap(json, 'last_firmware_update'),
     );
   }
 
@@ -1399,6 +1405,14 @@ final class DeviceSummary {
     final String? revokedAtValue = revokedAt;
     if (revokedAtValue != null) {
       out['revoked_at'] = revokedAtValue;
+    }
+    final Map<String, Object?>? callSetupValue = callSetup;
+    if (callSetupValue != null) {
+      out['call_setup'] = Map<String, Object?>.from(callSetupValue);
+    }
+    final Map<String, Object?>? lastFirmwareUpdateValue = lastFirmwareUpdate;
+    if (lastFirmwareUpdateValue != null) {
+      out['last_firmware_update'] = Map<String, Object?>.from(lastFirmwareUpdateValue);
     }
     return out;
   }
@@ -1690,26 +1704,29 @@ final class DevicePairingStartRequest {
     required this.hardwareId,
     required this.boardFamily,
     required this.model,
-    required this.gatewayHost,
+    this.gatewayHost,
     this.firmwareVersion,
     this.hardwareVariant,
+    this.applicationType,
   });
 
   final String hardwareId;
   final String boardFamily;
   final String model;
-  final String gatewayHost;
+  final String? gatewayHost;
   final String? firmwareVersion;
   final String? hardwareVariant;
+  final String? applicationType;
 
   factory DevicePairingStartRequest.fromJson(Map<String, Object?> json) {
     return DevicePairingStartRequest(
       hardwareId: _requireString(json, 'hardware_id'),
       boardFamily: _requireString(json, 'board_family'),
       model: _requireString(json, 'model'),
-      gatewayHost: _requireString(json, 'gateway_host'),
+      gatewayHost: _optionalString(json, 'gateway_host'),
       firmwareVersion: _optionalString(json, 'firmware_version'),
       hardwareVariant: _optionalString(json, 'hardware_variant'),
+      applicationType: _optionalString(json, 'application_type'),
     );
   }
 
@@ -1718,7 +1735,10 @@ final class DevicePairingStartRequest {
     out['hardware_id'] = hardwareId;
     out['board_family'] = boardFamily;
     out['model'] = model;
-    out['gateway_host'] = gatewayHost;
+    final String? gatewayHostValue = gatewayHost;
+    if (gatewayHostValue != null) {
+      out['gateway_host'] = gatewayHostValue;
+    }
     final String? firmwareVersionValue = firmwareVersion;
     if (firmwareVersionValue != null) {
       out['firmware_version'] = firmwareVersionValue;
@@ -1726,6 +1746,10 @@ final class DevicePairingStartRequest {
     final String? hardwareVariantValue = hardwareVariant;
     if (hardwareVariantValue != null) {
       out['hardware_variant'] = hardwareVariantValue;
+    }
+    final String? applicationTypeValue = applicationType;
+    if (applicationTypeValue != null) {
+      out['application_type'] = applicationTypeValue;
     }
     return out;
   }
@@ -1968,6 +1992,7 @@ final class DevicePairingLookupResource {
   const DevicePairingLookupResource({
     required this.sessionId,
     required this.status,
+    this.applicationType,
     required this.boardFamily,
     required this.hardwareShortId,
     required this.model,
@@ -1983,6 +2008,7 @@ final class DevicePairingLookupResource {
 
   final String sessionId;
   final String status;
+  final String? applicationType;
   final String boardFamily;
   final String hardwareShortId;
   final String model;
@@ -1999,6 +2025,7 @@ final class DevicePairingLookupResource {
     return DevicePairingLookupResource(
       sessionId: _requireString(json, 'session_id'),
       status: _requireString(json, 'status'),
+      applicationType: _optionalString(json, 'application_type'),
       boardFamily: _requireString(json, 'board_family'),
       hardwareShortId: _requireString(json, 'hardware_short_id'),
       model: _requireString(json, 'model'),
@@ -2017,6 +2044,10 @@ final class DevicePairingLookupResource {
     final Map<String, Object?> out = <String, Object?>{};
     out['session_id'] = sessionId;
     out['status'] = status;
+    final String? applicationTypeValue = applicationType;
+    if (applicationTypeValue != null) {
+      out['application_type'] = applicationTypeValue;
+    }
     out['board_family'] = boardFamily;
     out['hardware_short_id'] = hardwareShortId;
     out['model'] = model;

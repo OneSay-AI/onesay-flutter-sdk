@@ -1,15 +1,18 @@
 name: onesay_flutter
 description: Thin Flutter bridge composing OneSay Control API and pre-join TokenSource directly with unmodified upstream LiveKit livekit_client.
-version: 0.2.0
+version: 0.2.1
 repository: https://github.com/OneSay-AI/onesay-flutter-sdk
 
 environment:
-  sdk: '>=3.4.0 <4.0.0'
-  flutter: '>=3.22.0'
+  sdk: '>=3.6.0 <4.0.0'
+  flutter: '>=3.27.0'
 
 dependencies:
   flutter:
     sdk: flutter
-  livekit_client: ^2.6.0
+  # flutter_webrtc is livekit_client's own WebRTC dependency (2.9.0 pins 1.5.2); OneSayE2eeKeyProvider
+  # uses its KeyProviderOptions to select HKDF key derivation. The range admits every pin since 2.9.0.
+  flutter_webrtc: '>=1.5.2 <2.0.0'
+  livekit_client: ^2.9.0
   onesay_core:
     path: ../onesay_core

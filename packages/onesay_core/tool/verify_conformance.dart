@@ -84,12 +84,18 @@ final class _MockTransport implements OneSayHttpTransport {
 }
 
 final class _RecordingKeySink implements OneSayMediaKeySink {
-  _RecordingKeySink({this.onInstallHook});
+  _RecordingKeySink({this.onInstallHook, this.onActivateHook});
 
   final Future<void> Function(String identity, int keyIndex)? onInstallHook;
+
+  /// Runs after an activation is recorded; a throw fails that activation.
+  final Future<void> Function(String identity, int keyIndex)? onActivateHook;
   final List<(String identity, int keyIndex, Uint8List keyData)> installed =
       <(String, int, Uint8List)>[];
   final List<(String identity, int keyIndex)> activated = <(String, int)>[];
+
+  /// Every install and activation in call order: `install:<identity>:<index>` / `activate:<identity>:<index>`.
+  final List<String> calls = <String>[];
 
   @override
   Future<void> installMediaKey({
@@ -97,9 +103,10 @@ final class _RecordingKeySink implements OneSayMediaKeySink {
     required String participantIdentity,
     required int keyIndex,
   }) async {
-    // Retain keyData reference directly (without copying) to verify poller passes an
-    // independent copy that is NOT zeroized when the poller's decode buffer clears.
+    // Retain keyData reference directly (without copying) to verify the controller passes an
+    // independent copy that is NOT zeroized when the controller's decode buffer clears.
     installed.add((participantIdentity, keyIndex, keyData));
+    calls.add('install:$participantIdentity:$keyIndex');
     final Future<void> Function(String, int)? hook = onInstallHook;
     if (hook != null) {
       await hook(participantIdentity, keyIndex);
@@ -112,6 +119,141 @@ final class _RecordingKeySink implements OneSayMediaKeySink {
     required String participantIdentity,
   }) async {
     activated.add((participantIdentity, keyIndex));
+    calls.add('activate:$participantIdentity:$keyIndex');
+    final Future<void> Function(String, int)? hook = onActivateHook;
+    if (hook != null) {
+      await hook(participantIdentity, keyIndex);
+    }
+  }
+}
+
+final class _FakeTimerEntry {
+  _FakeTimerEntry(this.duration, this.callback);
+
+  final Duration duration;
+  final void Function() callback;
+  bool cancelled = false;
+  bool fired = false;
+}
+
+/// Injected one-shot timer: records every start and fires only when the test asks.
+final class _FakeOneShotTimers {
+  final List<_FakeTimerEntry> entries = <_FakeTimerEntry>[];
+
+  OneSayMediaKeyTimerCancel start(Duration duration, void Function() callback) {
+    final _FakeTimerEntry entry = _FakeTimerEntry(duration, callback);
+    entries.add(entry);
+    return () {
+      entry.cancelled = true;
+    };
+  }
+
+  List<int> get startedSeconds =>
+      entries.map((_FakeTimerEntry entry) => entry.duration.inSeconds).toList();
+
+  int get pendingCount =>
+      entries.where((_FakeTimerEntry entry) => !entry.cancelled && !entry.fired).length;
+
+  bool fireNext() {
+    for (final _FakeTimerEntry entry in entries) {
+      if (!entry.cancelled && !entry.fired) {
+        entry.fired = true;
+        entry.callback();
+        return true;
+      }
+    }
+    return false;
+  }
+}
+
+const String _mkConnectionId = 'conn_00000000000000000000000000';
+const String _mkRoomId = 'room_00000000000000000000000000';
+const String _mkSender = '0123456789abcdef0123456789abcdef';
+const String _mkReceiverA = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+const String _mkReceiverB = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+
+String _mkKey(int fill) => base64Encode(Uint8List(32)..fillRange(0, 32, fill));
+
+RTCMediaKeyReceiver _mkGenerationReceiver(String identity, int generation, {int? keyIndex}) {
+  return RTCMediaKeyReceiver(
+    publisherIdentity: identity,
+    currentKey: RTCMediaKeyGeneration(
+      keyGeneration: generation,
+      keyIndex: keyIndex ?? generation % 16,
+      key: _mkKey(0x40 + generation),
+    ),
+  );
+}
+
+RTCMediaKeySender _mkGenerationSender(String identity, int generation) {
+  return RTCMediaKeySender(
+    publisherIdentity: identity,
+    currentKey: RTCMediaKeyGeneration(
+      keyGeneration: generation,
+      keyIndex: generation % 16,
+      key: _mkKey(0x10 + generation),
+    ),
+  );
+}
+
+RTCMediaKeysResource _mkGenerationResource({
+  RTCMediaKeySender? sender,
+  required List<RTCMediaKeyReceiver> receivers,
+  String? keyModel = 'generation',
+  int connectionGeneration = 1,
+}) {
+  return RTCMediaKeysResource(
+    connectionId: _mkConnectionId,
+    connectionGeneration: connectionGeneration,
+    mediaEncryption: 'e2ee',
+    keyModel: keyModel,
+    rootVersion: 'v1',
+    issuedAt: '2026-12-08T12:00:10Z',
+    sender: sender,
+    receivers: receivers,
+  );
+}
+
+OneSayMediaKeyController _mkController({
+  required Future<RTCMediaKeysResource> Function() read,
+  required OneSayMediaKeySink sink,
+  _FakeOneShotTimers? timers,
+  void Function(OneSayError error)? onFailed,
+  String? Function()? localIdentity,
+}) {
+  return OneSayMediaKeyController(
+    connectionId: _mkConnectionId,
+    roomId: _mkRoomId,
+    connectionGeneration: 1,
+    read: read,
+    sink: sink,
+    localIdentity: localIdentity,
+    onFailed: onFailed,
+    oneShotTimer: (timers ?? _FakeOneShotTimers()).start,
+  );
+}
+
+Uint8List _mkNotice(String json) => Uint8List.fromList(utf8.encode(json));
+
+String _mkNoticeJson({
+  String identity = _mkReceiverB,
+  Object? generation = 9,
+  String roomId = _mkRoomId,
+  String reason = 'publisher_joined',
+}) {
+  return jsonEncode(<String, Object?>{
+    'v': 1,
+    'room_id': roomId,
+    'publisher_identity': identity,
+    'key_generation': generation,
+    'reason': reason,
+  });
+}
+
+/// Lets queued microtasks and one-shot zero delays run (no wall-clock wait).
+Future<void> _settle() async {
+  for (int i = 0; i < 25; i++) {
+    await Future<void>.delayed(Duration.zero);
   }
 }
 
@@ -316,6 +458,47 @@ Future<void> main() async {
     _expect(!OneSayCrypto.constantTimeEquals(secretBuf, <int>[1, 2, 3, 5]), 'ct unequal');
     OneSayCrypto.zeroizeBytes(secretBuf);
     _expect(secretBuf.every((int b) => b == 0), 'zeroizeBytes cleared buffer');
+  });
+
+  await _runTest('E2EE frame keys: HKDF-SHA256 with LiveKit\'s default ratchet salt equals the JavaScript SDK vectors', () {
+    // Embedded verbatim from tests/fixtures/sdk-e2ee/frame-key-vectors.json (livekit-client 2.22.3:
+    // BaseKeyProvider + createKeyMaterialFromBuffer + deriveKeys). OneSayE2eeKeyProvider selects
+    // HKDF in LiveKit's key provider, which derives the frame key as HKDF-SHA256(media key,
+    // salt = UTF-8 "LKFrameEncryptionKey", info = 128 zero bytes, 16 bytes). The PBKDF2 value is
+    // LiveKit's native default, which the SDK must not use.
+    const List<(String name, String mediaKeyHex, String frameKeyHex, String pbkdf2FrameKeyHex)> vectors =
+        <(String, String, String, String)>[
+      (
+        'sequential',
+        '000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f',
+        '6d0dd7b3d6f4efde47ab9a9e15abde76',
+        '74884f8739e616fffc831a2172ff98b7',
+      ),
+      (
+        'sha256-label',
+        '4925563fdc162e13690c217ff94b87ddfa261a0716c9b7ed37a6ea6a350294a8',
+        '3c63a03c19da78481d816f118bbbe4da',
+        'c9b2c12189de86f12246372ef3f6e4fe',
+      ),
+      (
+        'all-0xa5',
+        'a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5',
+        '6b79822b72e501e8adbf38db5fe33ee8',
+        '8efdadf64c1f6eec0192c0df70382d7a',
+      ),
+    ];
+    final List<int> salt = utf8.encode('LKFrameEncryptionKey');
+    _expectEqual(OneSayCrypto.bytesToHex(salt), '4c4b4672616d65456e6372797074696f6e4b6579', 'ratchet salt bytes');
+    final Uint8List info = Uint8List(128);
+    for (final (String name, String mediaKeyHex, String frameKeyHex, String pbkdf2FrameKeyHex) in vectors) {
+      final Uint8List mediaKey = _hexToBytes(mediaKeyHex);
+      _expectEqual(mediaKey.length, 32, '$name media key length');
+      final String derived = OneSayCrypto.bytesToHex(
+        OneSayCrypto.hkdfSha256(ikm: mediaKey, salt: salt, info: info, length: 16),
+      );
+      _expectEqual(derived, frameKeyHex, '$name HKDF frame key equals the JavaScript SDK');
+      _expect(derived != pbkdf2FrameKeyHex, '$name HKDF frame key differs from the PBKDF2 default');
+    }
   });
 
   await _runTest('Canonical JSON, Consent SHA-256 digests, Idempotency-Key & AuthorityRevision standalone vectors', () {
@@ -1321,173 +1504,79 @@ Future<void> main() async {
     await sm.dispose();
   });
 
-  await _runTest('OneSayE2eeKeyPoller receiver-first, future sender preloading, HKDF derivation & transient error key retention', () async {
-    final DateTime anchor = DateTime.utc(2026, 12, 8, 12, 0, 0);
-    final String key0 = base64Encode(Uint8List(32)..fillRange(0, 32, 0x11));
-    final String key1 = base64Encode(Uint8List(32)..fillRange(0, 32, 0x22));
-    final String recvKey = base64Encode(Uint8List(32)..fillRange(0, 32, 0x33));
-
-    int callCount = 0;
+  await _runTest('OneSayMediaKeyController generation keys: receivers first, sender last, one activation, no polling', () async {
     final _RecordingKeySink sink = _RecordingKeySink();
-    final List<OneSayE2eeKeyPollErrorEvent> errors = <OneSayE2eeKeyPollErrorEvent>[];
-    final Completer<void> rotationGate = Completer<void>();
-
-    final OneSayE2eeKeyPoller poller = OneSayE2eeKeyPoller(
-      connectionId: 'conn_00000000000000000000000000',
-      connectionGeneration: 1,
+    final _FakeOneShotTimers timers = _FakeOneShotTimers();
+    int reads = 0;
+    int receiverBGeneration = 5;
+    final OneSayMediaKeyController controller = _mkController(
       sink: sink,
-      clock: () => anchor,
-      sleep: (Duration _) => rotationGate.future,
-      onError: errors.add,
-      fetchKeys: () async {
-        callCount += 1;
-        if (callCount == 2) {
-          throw OneSayError(
-            code: OneSayErrorCode.rateLimited,
-            rawCode: OneSayErrorCode.rateLimited.wireCode,
-            message: 'HTTP 429',
-            httpStatus: 429,
-            isRetryable: true,
-          );
-        }
-        return RTCMediaKeysResource(
-          connectionId: 'conn_00000000000000000000000000',
-          connectionGeneration: 1,
-          mediaEncryption: 'e2ee',
-          rootVersion: 'v1',
-          issuedAt: '2026-12-08T11:59:00Z',
-          expiresAt: '2026-12-08T12:15:00Z',
-          sender: RTCMediaKeySender(
-            publisherIdentity: 'local-user',
-            keys: <RTCMediaKeyEntry>[
-              RTCMediaKeyEntry(
-                epoch: 0,
-                keyIndex: 0,
-                startsAt: '2026-12-08T11:59:00Z',
-                endsAt: '2026-12-08T12:05:00Z',
-                key: key0,
-              ),
-              RTCMediaKeyEntry(
-                epoch: 1,
-                keyIndex: 1,
-                startsAt: '2026-12-08T12:05:00Z',
-                endsAt: '2026-12-08T12:15:00Z',
-                key: key1,
-              ),
-            ],
-          ),
+      timers: timers,
+      read: () async {
+        reads += 1;
+        return _mkGenerationResource(
+          sender: _mkGenerationSender(_mkSender, 2),
           receivers: <RTCMediaKeyReceiver>[
-            RTCMediaKeyReceiver(
-              publicationId: 'pub_00000000000000000000000000',
-              publisherIdentity: 'agent-1',
-              keys: <RTCMediaKeyEntry>[
-                RTCMediaKeyEntry(
-                  epoch: 0,
-                  keyIndex: 0,
-                  startsAt: '2026-12-08T11:59:00Z',
-                  endsAt: '2026-12-08T12:15:00Z',
-                  key: recvKey,
-                ),
-              ],
-            ),
+            _mkGenerationReceiver(_mkReceiverA, 0),
+            _mkGenerationReceiver(_mkReceiverB, receiverBGeneration),
           ],
         );
       },
     );
 
-    _expect(await poller.refreshOnce(), 'initial poll succeeded');
-    // Receiver installed first, then future sender epoch 1, then active sender epoch 0 LAST
-    // so upstream BaseKeyProvider._latestSetIndex[local] always remains pinned to epoch 0.
-    _expectEqual(sink.installed.length, 3, '1 receiver + 2 sender epochs staged');
-    _expectEqual(sink.installed[0].$1, 'agent-1', 'receiver installed first');
-    _expectEqual(sink.installed[0].$2, 0, 'receiver keyIndex 0');
-    _expectEqual(sink.installed[1].$1, 'local-user', 'future sender staged before active');
-    _expectEqual(sink.installed[1].$2, 1, 'future sender keyIndex 1 staged first');
-    _expectEqual(sink.installed[2].$1, 'local-user', 'active sender installed LAST');
-    _expectEqual(sink.installed[2].$2, 0, 'active sender keyIndex 0 installed LAST');
-    // Verify sink received independent non-zeroized copies (poller finally zeroes its own temp buffer only).
-    _expectEqual(sink.installed[0].$3[0], 0x33, 'receiver key copy intact');
-    _expectEqual(sink.installed[1].$3[0], 0x22, 'future sender key copy intact');
-    _expectEqual(sink.installed[2].$3[0], 0x11, 'active sender key copy intact');
-    // Only epoch 0 activated initially (epoch 1 starts in future).
-    _expectEqual(poller.activeSenderEpoch, 0, 'epoch 0 active');
-    _expectEqual(poller.activeSenderKeyIndex, 0, 'keyIndex 0 active');
-    _expectEqual(sink.activated.length, 1, 'only epoch 0 activated initially');
-    _expectEqual(sink.activated.first.$2, 0, 'activated keyIndex 0');
+    await controller.refresh();
+    _expectEqual(reads, 1, 'one join-time read');
+    _expectEqual(
+      sink.calls.join(','),
+      'install:$_mkReceiverA:0,install:$_mkReceiverB:5,install:$_mkSender:2,activate:$_mkSender:2',
+      'receivers first, sender last at gen % 16, then one activation',
+    );
+    _expectEqual(sink.installed[0].$3.length, 32, 'receiver A 32-byte material');
+    _expect(sink.installed[0].$3.every((int b) => b == 0x40), 'receiver A material intact');
+    _expect(sink.installed[1].$3.every((int b) => b == 0x45), 'receiver B material intact');
+    _expect(sink.installed[2].$3.every((int b) => b == 0x12), 'sender material intact');
+    _expectEqual(controller.activeSenderKeyIndex, 2, 'active sender key index');
+    await _settle();
+    _expect(timers.entries.isEmpty, 'no timer after a successful refresh (no polling)');
+    _expectEqual(reads, 1, 'no further read without a trigger');
 
-    // Transient 429 error retains existing installed keys and notifies onError.
-    _expect(!(await poller.refreshOnce()), 'second poll failed with 429');
-    _expectEqual(poller.installedKeyCount, 3, 'existing keys retained on transient 429');
-    _expectEqual(errors.length, 1, 'error callback invoked');
-    _expect(errors.first.retainedExistingKeys, 'retainedExistingKeys == true');
+    // Same generations again: nothing installed, nothing activated.
+    await controller.refresh();
+    _expectEqual(reads, 2, 'second refresh read once');
+    _expectEqual(sink.calls.length, 4, 'unchanged generations install nothing');
 
-    // Trigger future epoch 1 boundary activation.
-    rotationGate.complete();
-    await Future<void>.delayed(const Duration(milliseconds: 10));
-    _expectEqual(poller.activeSenderEpoch, 1, 'epoch 1 activated on boundary');
-    _expectEqual(poller.activeSenderKeyIndex, 1, 'keyIndex 1 activated');
+    // Receiver B bumps to generation 6: install it, re-install and re-activate the sender.
+    receiverBGeneration = 6;
+    await controller.refresh();
+    _expectEqual(
+      sink.calls.sublist(4).join(','),
+      'install:$_mkReceiverB:6,install:$_mkSender:2,activate:$_mkSender:2',
+      'receiver bump re-installs and re-activates the sender',
+    );
+    await _settle();
+    _expect(timers.entries.isEmpty, 'still no timer after successful refreshes');
 
-    // Subsequent poll introducing a new future epoch 2 while epoch 1 is active MUST
-    // stage epoch 2 first and re-install active epoch 1 LAST so BaseKeyProvider._latestSetIndex
-    // stays pinned to keyIndex 1 (never shifts to future keyIndex 2).
-    final String key2 = base64Encode(Uint8List(32)..fillRange(0, 32, 0x44));
-    final _RecordingKeySink repinSink = _RecordingKeySink();
-    DateTime repinNow = DateTime.utc(2026, 12, 8, 12, 6, 0);
-    int repinCall = 0;
-    final OneSayE2eeKeyPoller repinPoller = OneSayE2eeKeyPoller(
-      connectionId: 'conn_00000000000000000000000000',
-      connectionGeneration: 1,
-      sink: repinSink,
-      clock: () => repinNow,
-      sleep: (Duration _) => Completer<void>().future,
-      fetchKeys: () async {
-        repinCall += 1;
-        return RTCMediaKeysResource(
-          connectionId: 'conn_00000000000000000000000000',
-          connectionGeneration: 1,
-          mediaEncryption: 'e2ee',
-          rootVersion: 'v1',
-          issuedAt: '2026-12-08T12:05:00Z',
-          expiresAt: '2026-12-08T12:25:00Z',
-          sender: RTCMediaKeySender(
-            publisherIdentity: 'local-user',
-            keys: <RTCMediaKeyEntry>[
-              RTCMediaKeyEntry(
-                epoch: 1,
-                keyIndex: 1,
-                startsAt: '2026-12-08T12:05:00Z',
-                endsAt: '2026-12-08T12:15:00Z',
-                key: key1,
-              ),
-              if (repinCall >= 2)
-                RTCMediaKeyEntry(
-                  epoch: 2,
-                  keyIndex: 2,
-                  startsAt: '2026-12-08T12:15:00Z',
-                  endsAt: '2026-12-08T12:25:00Z',
-                  key: key2,
-                ),
-            ],
-          ),
-          receivers: const <RTCMediaKeyReceiver>[],
-        );
+    // Single flight: concurrent refresh() calls share one read.
+    final Completer<void> gate = Completer<void>();
+    int gatedReads = 0;
+    final OneSayMediaKeyController gated = _mkController(
+      sink: _RecordingKeySink(),
+      read: () async {
+        gatedReads += 1;
+        await gate.future;
+        return _mkGenerationResource(receivers: <RTCMediaKeyReceiver>[_mkGenerationReceiver(_mkReceiverA, 0)]);
       },
     );
-    _expect(await repinPoller.refreshOnce(), 'repin poll 1 succeeded');
-    _expectEqual(repinSink.installed.length, 1, 'poll 1 installed epoch 1');
-    _expectEqual(repinSink.installed.last.$2, 1, 'poll 1 last set keyIndex 1');
-    _expect(await repinPoller.refreshOnce(), 'repin poll 2 succeeded');
-    _expectEqual(repinSink.installed.length, 3, 'poll 2 staged future epoch 2 then re-pinned epoch 1');
-    _expectEqual(repinSink.installed[1].$2, 2, 'poll 2 staged future keyIndex 2 first');
-    _expectEqual(repinSink.installed[2].$2, 1, 'poll 2 re-pinned active keyIndex 1 LAST');
-    _expectEqual(repinPoller.activeSenderEpoch, 1, 'epoch 1 remains active');
-    _expectEqual(repinSink.activated.length, 1, 'activateSenderKeyIndex remains monotonic');
-    repinPoller.stop();
+    final Future<void> first = gated.refresh();
+    final Future<void> second = gated.refresh();
+    gate.complete();
+    await first;
+    await second;
+    _expectEqual(gatedReads, 1, 'concurrent refresh() calls share one read');
 
-    // Concurrent stop() mid-apply must abort immediately without mutating state or arming timers.
+    // dispose() mid-install: the sender is neither installed nor activated.
     final Completer<void> installStarted = Completer<void>();
     final Completer<void> releaseInstall = Completer<void>();
-    late final OneSayE2eeKeyPoller racePoller;
     final _RecordingKeySink raceSink = _RecordingKeySink(
       onInstallHook: (String _, int __) async {
         if (!installStarted.isCompleted) {
@@ -1496,56 +1585,569 @@ Future<void> main() async {
         }
       },
     );
-    racePoller = OneSayE2eeKeyPoller(
-      connectionId: 'conn_00000000000000000000000000',
-      connectionGeneration: 1,
+    final OneSayMediaKeyController race = _mkController(
       sink: raceSink,
-      clock: () => anchor,
-      fetchKeys: () async => RTCMediaKeysResource(
-        connectionId: 'conn_00000000000000000000000000',
+      read: () async => _mkGenerationResource(
+        sender: _mkGenerationSender(_mkSender, 2),
+        receivers: <RTCMediaKeyReceiver>[_mkGenerationReceiver(_mkReceiverA, 0)],
+      ),
+    );
+    final Future<void> pending = race.refresh();
+    await installStarted.future;
+    race.dispose();
+    releaseInstall.complete();
+    await pending;
+    _expectEqual(raceSink.calls.join(','), 'install:$_mkReceiverA:0', 'no sender install after dispose');
+    _expectEqual(race.activeSenderKeyIndex, null, 'no activation after dispose');
+    final OneSayError closed = await _expectThrowsAsync<OneSayError>(
+      () => race.refresh(),
+      'refresh after dispose throws',
+    );
+    _expectEqual(closed.type, 'sdk.rtc_encryption', 'closed controller error type');
+    controller.dispose();
+    gated.dispose();
+  });
+
+  await _runTest('OneSayMediaKeyController fails closed on invalid generation and legacy responses', () async {
+    Future<void> expectRejected(RTCMediaKeysResource resource, String label) async {
+      final _RecordingKeySink sink = _RecordingKeySink();
+      final OneSayMediaKeyController controller = _mkController(sink: sink, read: () async => resource);
+      final OneSayError error = await _expectThrowsAsync<OneSayError>(() => controller.refresh(), label);
+      _expectEqual(error.type, 'sdk.rtc_encryption', '$label: type');
+      _expectEqual(error.code, OneSayErrorCode.resourceStateInvalid, '$label: code');
+      _expect(!error.isRetryable, '$label: not retryable');
+      _expect(sink.calls.isEmpty, '$label: zero installs');
+      controller.dispose();
+    }
+
+    final RTCMediaKeyEntry legacyEntry = RTCMediaKeyEntry(
+      epoch: 0,
+      keyIndex: 0,
+      startsAt: '2026-12-08T12:00:00Z',
+      endsAt: '2026-12-08T12:00:30Z',
+      key: _mkKey(0x22),
+    );
+    await expectRejected(
+      _mkGenerationResource(
+        sender: RTCMediaKeySender(publisherIdentity: _mkSender, keys: <RTCMediaKeyEntry>[legacyEntry]),
+        receivers: <RTCMediaKeyReceiver>[
+          RTCMediaKeyReceiver(publisherIdentity: _mkReceiverA, keys: <RTCMediaKeyEntry>[legacyEntry]),
+        ],
+      ),
+      'generation response without current_key (keys only)',
+    );
+    await expectRejected(
+      _mkGenerationResource(
+        receivers: <RTCMediaKeyReceiver>[const RTCMediaKeyReceiver(publisherIdentity: _mkReceiverA)],
+      ),
+      'generation receiver without any key',
+    );
+    await expectRejected(
+      _mkGenerationResource(receivers: <RTCMediaKeyReceiver>[_mkGenerationReceiver(_mkReceiverA, 5, keyIndex: 4)]),
+      'key_index != key_generation % 16',
+    );
+    await expectRejected(
+      _mkGenerationResource(
+        keyModel: 'epoch',
+        receivers: <RTCMediaKeyReceiver>[_mkGenerationReceiver(_mkReceiverA, 0)],
+      ),
+      'unknown key_model',
+    );
+    await expectRejected(
+      _mkGenerationResource(
+        receivers: <RTCMediaKeyReceiver>[
+          _mkGenerationReceiver(_mkReceiverA, 0),
+          _mkGenerationReceiver(_mkReceiverA, 1),
+        ],
+      ),
+      'duplicate receiver identity',
+    );
+    await expectRejected(
+      _mkGenerationResource(
+        sender: _mkGenerationSender(_mkReceiverA, 2),
+        receivers: <RTCMediaKeyReceiver>[_mkGenerationReceiver(_mkReceiverA, 0)],
+      ),
+      'sender collides with a receiver',
+    );
+    await expectRejected(
+      _mkGenerationResource(receivers: <RTCMediaKeyReceiver>[_mkGenerationReceiver('agent-1', 0)]),
+      'identity is not 32 lowercase hex characters',
+    );
+    await expectRejected(
+      _mkGenerationResource(
+        receivers: <RTCMediaKeyReceiver>[
+          RTCMediaKeyReceiver(
+            publisherIdentity: _mkReceiverA,
+            currentKey: RTCMediaKeyGeneration(
+              keyGeneration: 0,
+              keyIndex: 0,
+              key: base64Encode(Uint8List(31)),
+            ),
+          ),
+        ],
+      ),
+      'key does not decode to 32 bytes',
+    );
+    await expectRejected(
+      _mkGenerationResource(
+        receivers: <RTCMediaKeyReceiver>[
+          RTCMediaKeyReceiver(
+            publisherIdentity: _mkReceiverA,
+            currentKey: RTCMediaKeyGeneration(
+              keyGeneration: 0,
+              keyIndex: 0,
+              key: base64Encode(Uint8List(32)..fillRange(0, 32, 0xfb)).replaceAll('+', '-').replaceAll('/', '_'),
+            ),
+          ),
+        ],
+      ),
+      'key is not standard base64',
+    );
+    await expectRejected(
+      _mkGenerationResource(
+        connectionGeneration: 2,
+        receivers: <RTCMediaKeyReceiver>[_mkGenerationReceiver(_mkReceiverA, 0)],
+      ),
+      'connection generation mismatch',
+    );
+    await expectRejected(
+      _mkGenerationResource(
+        receivers: List<RTCMediaKeyReceiver>.generate(
+          65,
+          (int i) => _mkGenerationReceiver(i.toRadixString(16).padLeft(32, '0'), 0),
+        ),
+      ),
+      'more than 64 receivers',
+    );
+    await expectRejected(
+      RTCMediaKeysResource(
+        connectionId: _mkConnectionId,
         connectionGeneration: 1,
         mediaEncryption: 'e2ee',
         rootVersion: 'v1',
-        issuedAt: '2026-12-08T11:59:00Z',
-        expiresAt: '2026-12-08T12:15:00Z',
+        issuedAt: '2026-12-08T12:00:10Z',
+        expiresAt: '2026-12-08T12:05:00Z',
+        receivers: <RTCMediaKeyReceiver>[
+          RTCMediaKeyReceiver(publisherIdentity: _mkReceiverA, keys: <RTCMediaKeyEntry>[legacyEntry]),
+        ],
+      ),
+      'legacy response window longer than 60 s',
+    );
+    await expectRejected(
+      _mkGenerationResource(
+        keyModel: null,
+        receivers: <RTCMediaKeyReceiver>[
+          RTCMediaKeyReceiver(publisherIdentity: _mkReceiverA, keys: <RTCMediaKeyEntry>[legacyEntry]),
+        ],
+      ),
+      'legacy response without its window end',
+    );
+  });
+
+  await _runTest('OneSayMediaKeyController legacy epochs: receivers, then sender epochs with the current one last', () async {
+    const String issuedAt = '2026-12-08T12:00:10Z';
+    final int current = DateTime.parse(issuedAt).millisecondsSinceEpoch ~/ 30000;
+    String at(int epoch) => DateTime.fromMillisecondsSinceEpoch(epoch * 30000, isUtc: true).toIso8601String();
+    RTCMediaKeyEntry entry(int epoch, int fill) => RTCMediaKeyEntry(
+          epoch: epoch,
+          keyIndex: epoch % 16,
+          startsAt: at(epoch),
+          endsAt: at(epoch + 1),
+          key: _mkKey(fill),
+        );
+    final _RecordingKeySink sink = _RecordingKeySink();
+    final OneSayMediaKeyController controller = _mkController(
+      sink: sink,
+      read: () async => RTCMediaKeysResource(
+        connectionId: _mkConnectionId,
+        connectionGeneration: 1,
+        mediaEncryption: 'e2ee',
+        rootVersion: 'v1',
+        issuedAt: issuedAt,
+        expiresAt: '2026-12-08T12:01:00Z',
         sender: RTCMediaKeySender(
-          publisherIdentity: 'local-user',
-          keys: <RTCMediaKeyEntry>[
-            RTCMediaKeyEntry(
-              epoch: 0,
-              keyIndex: 0,
-              startsAt: '2026-12-08T11:59:00Z',
-              endsAt: '2026-12-08T12:05:00Z',
-              key: key0,
-            ),
-            RTCMediaKeyEntry(
-              epoch: 1,
-              keyIndex: 1,
-              startsAt: '2026-12-08T12:05:00Z',
-              endsAt: '2026-12-08T12:15:00Z',
-              key: key1,
-            ),
-          ],
+          publisherIdentity: _mkSender,
+          keys: <RTCMediaKeyEntry>[entry(current, 0x11), entry(current + 1, 0x12)],
         ),
-        receivers: const <RTCMediaKeyReceiver>[],
+        receivers: <RTCMediaKeyReceiver>[
+          RTCMediaKeyReceiver(publisherIdentity: _mkReceiverA, keys: <RTCMediaKeyEntry>[entry(current, 0x33)]),
+        ],
       ),
     );
-    final Future<bool> pendingPoll = racePoller.refreshOnce();
-    await installStarted.future;
-    racePoller.stop();
-    releaseInstall.complete();
-    _expect(!(await pendingPoll), 'stopped poller returns false');
-    _expectEqual(racePoller.installedKeyCount, 0, 'stopped poller did not record keys');
-    _expectEqual(racePoller.activeSenderEpoch, null, 'stopped poller did not activate sender');
-    _expect(raceSink.activated.isEmpty, 'stopped poller did not invoke activateSenderKeyIndex');
-
-    // HKDF-SHA256 subkey derivation sanity check.
-    final Uint8List derived = OneSayE2eeKeyPoller.deriveMediaSubkey(
-      rootKey: Uint8List(32)..fillRange(0, 32, 0x42),
-      info: 'onesay.media.epoch.1',
+    await controller.refresh();
+    final int currentIndex = current % 16;
+    final int nextIndex = (current + 1) % 16;
+    _expectEqual(
+      sink.calls.join(','),
+      'install:$_mkReceiverA:$currentIndex,install:$_mkSender:$nextIndex,'
+          'install:$_mkSender:$currentIndex,activate:$_mkSender:$currentIndex',
+      'legacy receivers first, sender epochs reversed (current last), activation = current epoch index',
     );
-    _expectEqual(derived.length, 32, 'derived 32-byte subkey');
-    poller.stop();
+    _expect(sink.installed[2].$3.every((int b) => b == 0x11), 'current sender epoch material intact');
+    _expectEqual(controller.activeSenderKeyIndex, currentIndex, 'legacy active sender index');
+    controller.dispose();
+  });
+
+  await _runTest('OneSayMediaKeyController records the sender only after activation: a failed activation installs and activates again', () async {
+    int activations = 0;
+    final _RecordingKeySink sink = _RecordingKeySink(
+      onActivateHook: (String _, int __) async {
+        activations += 1;
+        if (activations == 1) {
+          throw OneSayError(
+            code: OneSayErrorCode.resourceStateInvalid,
+            rawCode: OneSayErrorCode.resourceStateInvalid.wireCode,
+            message: 'RTC media key index could not be activated.',
+            type: 'sdk.rtc_encryption',
+            isRetryable: false,
+          );
+        }
+      },
+    );
+    int reads = 0;
+    final OneSayMediaKeyController controller = _mkController(
+      sink: sink,
+      read: () async {
+        reads += 1;
+        return _mkGenerationResource(
+          sender: _mkGenerationSender(_mkSender, 2),
+          receivers: <RTCMediaKeyReceiver>[_mkGenerationReceiver(_mkReceiverA, 0)],
+        );
+      },
+    );
+
+    final OneSayError failed = await _expectThrowsAsync<OneSayError>(
+      () => controller.refresh(),
+      'a failed sender activation fails the join-time refresh',
+    );
+    _expectEqual(failed.type, 'sdk.rtc_encryption', 'failed activation error type');
+    _expect(!failed.isRetryable, 'failed activation is not retryable');
+    _expectEqual(
+      sink.calls.join(','),
+      'install:$_mkReceiverA:0,install:$_mkSender:2,activate:$_mkSender:2',
+      'first refresh installs the receiver and the sender, then the activation fails',
+    );
+    _expectEqual(controller.activeSenderKeyIndex, null, 'no active sender index after a failed activation');
+
+    // The same response again: the receiver stays recorded, the sender is installed and activated again.
+    await controller.refresh();
+    _expectEqual(reads, 2, 'second refresh read once');
+    _expectEqual(
+      sink.calls.sublist(3).join(','),
+      'install:$_mkSender:2,activate:$_mkSender:2',
+      'next refresh re-installs and re-activates the sender only',
+    );
+    _expectEqual(controller.activeSenderKeyIndex, 2, 'active sender index after the successful activation');
+
+    // Once the activation succeeded, an unchanged response installs nothing.
+    await controller.refresh();
+    _expectEqual(sink.calls.length, 5, 'recorded sender is not installed again');
+    controller.dispose();
+
+    // Non-OneSayError exceptions from a custom sink map to non-retryable sdk.rtc_encryption with fixed text.
+    final String sampleB64 = _mkKey(0x22);
+    final _RecordingKeySink rawInstallSink = _RecordingKeySink(
+      onInstallHook: (String _, int __) async => throw StateError('raw install boom $sampleB64'),
+    );
+    final _FakeOneShotTimers rawTimers = _FakeOneShotTimers();
+    final List<OneSayError> rawFailures = <OneSayError>[];
+    final OneSayMediaKeyController rawInstallController = _mkController(
+      sink: rawInstallSink,
+      timers: rawTimers,
+      onFailed: rawFailures.add,
+      read: () async => _mkGenerationResource(
+        sender: _mkGenerationSender(_mkSender, 2),
+        receivers: <RTCMediaKeyReceiver>[_mkGenerationReceiver(_mkReceiverA, 0)],
+      ),
+    );
+    final OneSayError installErr = await _expectThrowsAsync<OneSayError>(
+      () => rawInstallController.refresh(),
+      'raw sink install error maps to OneSayError',
+    );
+    _expectEqual(installErr.type, 'sdk.rtc_encryption', 'raw install error type');
+    _expect(!installErr.isRetryable, 'raw install error is non-retryable');
+    _expect(!installErr.message.contains(sampleB64.substring(0, 8)), 'raw install error leaks no text');
+    rawInstallController.onReconnected();
+    await _settle();
+    _expect(rawTimers.entries.isEmpty, 'raw sink error does not retry in background');
+    _expectEqual(rawFailures.length, 1, 'raw sink error reported once in background');
+    _expect(!rawFailures.single.isRetryable, 'reported raw sink error is non-retryable');
+    rawInstallController.dispose();
+
+    int rawActivations = 0;
+    final _RecordingKeySink rawActivateSink = _RecordingKeySink(
+      onActivateHook: (String _, int __) async {
+        rawActivations += 1;
+        if (rawActivations == 1) throw StateError('raw activate boom $sampleB64');
+      },
+    );
+    final OneSayMediaKeyController rawActivateController = _mkController(
+      sink: rawActivateSink,
+      read: () async => _mkGenerationResource(
+        sender: _mkGenerationSender(_mkSender, 2),
+        receivers: <RTCMediaKeyReceiver>[_mkGenerationReceiver(_mkReceiverA, 0)],
+      ),
+    );
+    final OneSayError actErr = await _expectThrowsAsync<OneSayError>(
+      () => rawActivateController.refresh(),
+      'raw sink activation error maps to OneSayError',
+    );
+    _expectEqual(actErr.type, 'sdk.rtc_encryption', 'raw activation error type');
+    _expect(!actErr.isRetryable, 'raw activation error is non-retryable');
+    _expect(!actErr.message.contains(sampleB64.substring(0, 8)), 'raw activation error leaks no text');
+    _expectEqual(rawActivateController.activeSenderKeyIndex, null, 'sender unrecorded after raw activation error');
+    await rawActivateController.refresh();
+    _expectEqual(rawActivateController.activeSenderKeyIndex, 2, 'next refresh retries sender install and activation');
+    rawActivateController.dispose();
+  });
+
+  await _runTest('OneSayMediaKeyController rotation notices: one read for a newer generation, zero reads otherwise', () async {
+    final _RecordingKeySink sink = _RecordingKeySink();
+    final _FakeOneShotTimers timers = _FakeOneShotTimers();
+    int reads = 0;
+    int receiverBGeneration = 5;
+    final OneSayMediaKeyController controller = _mkController(
+      sink: sink,
+      timers: timers,
+      localIdentity: () => _mkSender,
+      read: () async {
+        reads += 1;
+        return _mkGenerationResource(
+          sender: _mkGenerationSender(_mkSender, 2),
+          receivers: <RTCMediaKeyReceiver>[
+            _mkGenerationReceiver(_mkReceiverA, 0),
+            _mkGenerationReceiver(_mkReceiverB, receiverBGeneration),
+          ],
+        );
+      },
+    );
+    await controller.refresh();
+    _expectEqual(reads, 1, 'join-time read');
+
+    receiverBGeneration = 9;
+    controller.onRotationNotice(_mkNotice(_mkNoticeJson()));
+    await _settle();
+    _expectEqual(reads, 2, 'a valid notice with a newer generation triggers exactly one read');
+    _expectEqual(
+      sink.calls.sublist(4).join(','),
+      'install:$_mkReceiverB:9,install:$_mkSender:2,activate:$_mkSender:2',
+      'notice read installs the rotated receiver key',
+    );
+
+    final Map<String, Uint8List> ignored = <String, Uint8List>{
+      'same generation again': _mkNotice(_mkNoticeJson()),
+      'stale generation': _mkNotice(_mkNoticeJson(generation: 3)),
+      'wrong room': _mkNotice(_mkNoticeJson(generation: 10, roomId: 'room_other')),
+      'bad JSON': _mkNotice('{"v":1,'),
+      'JSON array': _mkNotice('[1,2,3]'),
+      'extra key': _mkNotice(
+        jsonEncode(<String, Object?>{
+          'v': 1,
+          'room_id': _mkRoomId,
+          'publisher_identity': _mkReceiverB,
+          'key_generation': 10,
+          'reason': 'publisher_joined',
+          'extra': true,
+        }),
+      ),
+      'missing key': _mkNotice(
+        jsonEncode(<String, Object?>{
+          'v': 1,
+          'room_id': _mkRoomId,
+          'publisher_identity': _mkReceiverB,
+          'key_generation': 10,
+        }),
+      ),
+      'duplicate key': _mkNotice(
+        '{"v":1,"v":1,"room_id":"$_mkRoomId","publisher_identity":"$_mkReceiverB",'
+        '"key_generation":10,"reason":"publisher_joined"}',
+      ),
+      'bool generation': _mkNotice(_mkNoticeJson(generation: true)),
+      'float generation': _mkNotice(
+        '{"v":1,"room_id":"$_mkRoomId","publisher_identity":"$_mkReceiverB",'
+        '"key_generation":10.5,"reason":"publisher_joined"}',
+      ),
+      'string generation': _mkNotice(_mkNoticeJson(generation: '10')),
+      'negative generation': _mkNotice(_mkNoticeJson(generation: -1)),
+      'generation above 2^53 - 1': _mkNotice(_mkNoticeJson(generation: 9007199254740992)),
+      'bad reason': _mkNotice(_mkNoticeJson(generation: 10, reason: 'rotate')),
+      'version 2': _mkNotice(
+        '{"v":2,"room_id":"$_mkRoomId","publisher_identity":"$_mkReceiverB",'
+        '"key_generation":10,"reason":"publisher_joined"}',
+      ),
+      'uppercase identity': _mkNotice(_mkNoticeJson(generation: 10, identity: _mkReceiverB.toUpperCase())),
+      'empty payload': Uint8List(0),
+      'over 512 bytes': Uint8List(513)..fillRange(0, 513, 0x20),
+      'invalid UTF-8': Uint8List.fromList(<int>[0x7b, 0xff, 0x7d]),
+    };
+    for (final MapEntry<String, Uint8List> item in ignored.entries) {
+      controller.onRotationNotice(item.value);
+      await _settle();
+      _expectEqual(reads, 2, 'notice ignored without a read: ${item.key}');
+    }
+
+    // Self-healing: a known peer subscribing reads nothing; an unknown valid publisher or an
+    // encryption error reads once; a second no-progress self-heal waits for a one-shot backoff.
+    controller.onTrackSubscribed(_mkReceiverA);
+    controller.onTrackSubscribed('not-a-livekit-identity');
+    await _settle();
+    _expectEqual(reads, 2, 'known peer / invalid identity: no read');
+    controller.onTrackSubscribed('cccccccccccccccccccccccccccccccc');
+    await _settle();
+    _expectEqual(reads, 3, 'unknown publisher: one self-heal read');
+    controller.onEncryptionError(_mkReceiverA);
+    await _settle();
+    _expectEqual(reads, 3, 'no-progress self-heal backs off instead of reading at once');
+    _expectEqual(timers.startedSeconds.join(','), '1', 'one 1 s one-shot self-heal backoff');
+    _expect(timers.fireNext(), 'backoff timer fired');
+    await _settle();
+    _expectEqual(reads, 4, 'self-heal read after the one-shot backoff');
+    _expectEqual(timers.pendingCount, 0, 'no timer left pending');
+
+    // Reconnect reads again at once and resets the budgets.
+    controller.onReconnected();
+    await _settle();
+    _expectEqual(reads, 5, 'reconnect reads once');
+
+    controller.dispose();
+    controller.onRotationNotice(_mkNotice(_mkNoticeJson(generation: 20)));
+    controller.onReconnected();
+    controller.onEncryptionError();
+    await _settle();
+    _expectEqual(reads, 5, 'disposed controller reads nothing');
+  });
+
+  await _runTest('OneSayMediaKeyController one-shot backoff 1, 2, 4, 8, 16 s, then one failure report', () async {
+    final _FakeOneShotTimers timers = _FakeOneShotTimers();
+    final List<OneSayError> failures = <OneSayError>[];
+    final _RecordingKeySink sink = _RecordingKeySink();
+    int reads = 0;
+    final OneSayMediaKeyController controller = _mkController(
+      sink: sink,
+      timers: timers,
+      onFailed: failures.add,
+      read: () async {
+        reads += 1;
+        throw OneSayError.networkUnavailable('Control unavailable');
+      },
+    );
+    final OneSayError joinError = await _expectThrowsAsync<OneSayError>(
+      () => controller.refresh(),
+      'join-time read failure throws',
+    );
+    _expectEqual(joinError.type, 'sdk.network', 'join-time error propagated');
+    _expect(timers.entries.isEmpty, 'a failed refresh() schedules nothing');
+
+    controller.onReconnected();
+    await _settle();
+    for (int retry = 0; retry < 5; retry++) {
+      _expectEqual(timers.pendingCount, 1, 'one one-shot retry pending (retry $retry)');
+      _expect(timers.fireNext(), 'retry $retry fired');
+      await _settle();
+    }
+    _expectEqual(timers.startedSeconds.join(','), '1,2,4,8,16', 'backoff delays');
+    _expectEqual(reads, 7, 'join read + reconnect read + 5 retries');
+    _expectEqual(failures.length, 1, 'failure reported once after the backoff is exhausted');
+    _expectEqual(timers.pendingCount, 0, 'nothing scheduled after the report');
+    _expect(sink.calls.isEmpty, 'nothing installed');
+
+    final _FakeOneShotTimers deniedTimers = _FakeOneShotTimers();
+    final List<OneSayError> deniedFailures = <OneSayError>[];
+    int deniedReads = 0;
+    final OneSayMediaKeyController denied = _mkController(
+      sink: _RecordingKeySink(),
+      timers: deniedTimers,
+      onFailed: deniedFailures.add,
+      read: () async {
+        deniedReads += 1;
+        throw OneSayError.responseInvalid('denied', type: 'sdk.rtc_encryption');
+      },
+    );
+    denied.onReconnected();
+    await _settle();
+    _expectEqual(deniedReads, 1, 'non-retryable failure is not retried');
+    _expectEqual(deniedFailures.length, 1, 'non-retryable failure reported once');
+    _expect(deniedTimers.entries.isEmpty, 'non-retryable failure schedules nothing');
+    controller.dispose();
+    denied.dispose();
+  });
+
+  await _runTest('OneSayMediaKeyController server-origin rotation notice filter', () {
+    final Uint8List payload = _mkNotice(_mkNoticeJson());
+    _expect(
+      OneSayMediaKeyController.isServerRotationNotice(
+        participantPresent: false,
+        reliable: true,
+        topic: OneSayMediaKeyController.rotationTopic,
+        payload: payload,
+      ),
+      'server-origin reliable notice accepted',
+    );
+    _expect(
+      OneSayMediaKeyController.isServerRotationNotice(
+        participantPresent: false,
+        reliable: null,
+        topic: 'onesay.e2ee.rotate',
+        payload: payload,
+      ),
+      'notice accepted when the SDK does not expose the packet kind',
+    );
+    _expect(
+      !OneSayMediaKeyController.isServerRotationNotice(
+        participantPresent: true,
+        reliable: true,
+        topic: OneSayMediaKeyController.rotationTopic,
+        payload: payload,
+      ),
+      'peer-origin packet rejected',
+    );
+    _expect(
+      !OneSayMediaKeyController.isServerRotationNotice(
+        participantPresent: false,
+        reliable: false,
+        topic: OneSayMediaKeyController.rotationTopic,
+        payload: payload,
+      ),
+      'lossy packet rejected',
+    );
+    for (final String? topic in <String?>[null, 'onesay.e2ee.rotate.v2', 'chat']) {
+      _expect(
+        !OneSayMediaKeyController.isServerRotationNotice(
+          participantPresent: false,
+          reliable: true,
+          topic: topic,
+          payload: payload,
+        ),
+        'other topic rejected: $topic',
+      );
+    }
+    _expect(
+      !OneSayMediaKeyController.isServerRotationNotice(
+        participantPresent: false,
+        reliable: true,
+        topic: OneSayMediaKeyController.rotationTopic,
+        payload: const <int>[],
+      ),
+      'empty payload rejected',
+    );
+    _expect(
+      !OneSayMediaKeyController.isServerRotationNotice(
+        participantPresent: false,
+        reliable: true,
+        topic: OneSayMediaKeyController.rotationTopic,
+        payload: Uint8List(513),
+      ),
+      'payload over 512 bytes rejected',
+    );
+    _expectEqual(OneSayMediaKeyController.ringSize, 16, 'ring size');
+    _expectEqual(OneSayMediaKeyController.maxBackoffRetries, 5, 'max retries');
+    _expectEqual(OneSayMediaKeyController.maxReceivers, 64, 'max receivers');
+    _expectEqual(OneSayMediaKeyController.maxRotationNoticeBytes, 512, 'max notice bytes');
+    _expectEqual(
+      OneSayMediaKeyController.backoffDelays.map((Duration d) => d.inSeconds).join(','),
+      '1,2,4,8,16,30',
+      'backoff table',
+    );
   });
 
   await _runTest('DartIoOneSayTransport real loopback HttpServer E2E (JSON roundtrip, 64 KiB cap, 302 refusal & cancellation)', () async {

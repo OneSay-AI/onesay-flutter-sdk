@@ -4,7 +4,7 @@
 
 Add OneSay realtime voice and hardware companion workflows to Flutter and Dart applications: deterministic OpenAPI-generated Control API contracts, pre-join `TokenSource` composition with unmodified upstream LiveKit `livekit_client` `Room` and `Session`, visitor content consent, and RFC 8628 hardware pairing in Dart 3.
 
-**Preview** · Dart 3.4+ / Flutter 3.22+ · iOS, Android, macOS, Windows, Linux, Web · [English](README.md) | [简体中文](README.zh-CN.md)
+**Preview** · Dart 3.4+ / Flutter 3.27+ · iOS, Android, macOS, Windows, Linux, Web · [English](README.md) | [简体中文](README.zh-CN.md)
 
 > APIs may change while this SDK is in preview.
 
@@ -16,7 +16,7 @@ Add OneSay realtime voice and hardware companion workflows to Flutter and Dart a
 | Pre-join admission modes | Guest call links (`POST /v1/agent-calls/join` with in-memory `rejoin_secret` rotation), authenticated Room admission (`POST /v1/rtc/connections` with HTTP 202 preparation retry), and device-initiated calls (`POST /v1/devices/{deviceId}/agent-calls`) |
 | Stock native audio ownership | Unmodified `livekit_client` (via `flutter_webrtc`) owns iOS `AVAudioSession` and Android `AudioManager` voice routing and hardware acoustic echo cancellation |
 | Visitor content consent | Monotonic `(state, epoch)` `OneSayConsentStateMachine` (`Stream`), non-intrusive `EventsListener<RoomEvent>` observer (`OneSayConsentObserver`), and direct-seat grant and withdraw helpers |
-| Opt-in E2EE key delivery | `OneSayE2eeKeyPoller` (with pure-Dart RFC 5869 HKDF-SHA256 derivation) and `OneSayE2eeKeyProvider` wire OneSay media keys into upstream `BaseKeyProvider` and `E2EEOptions` |
+| Opt-in E2EE media keys | `OneSayMediaKeyController` and `OneSayE2eeKeyProvider` install OneSay media keys into upstream `BaseKeyProvider` (HKDF frame keys, the same as the JavaScript SDK) and media-only `E2EEOptions`: fetched once at join, refreshed on server rotation notices over LiveKit data, on reconnect, and by bounded self-healing after an E2EE failure or a track without a key; no polling |
 | Hardware companion pairing | RFC 8628 QR URL parser with duplicate-code rejection and Crockford Base32 normalization (`OneSayHardwarePairing`), `lookupDevicePairing`, `claimDevicePairing`, and `listMyDevices` |
 | Zero-dependency pure Dart core | `packages/onesay_core` uses Dart standard libraries only (pure-Dart RFC 6234 SHA-256, RFC 2104 HMAC-SHA256, RFC 5869 HKDF-SHA256, bounded `DartIoOneSayTransport`), passing `dart analyze --fatal-infos --fatal-warnings` and conformance tests offline |
 
@@ -24,28 +24,28 @@ Add OneSay realtime voice and hardware companion workflows to Flutter and Dart a
 
 | Package | Runtime | Purpose |
 | --- | --- | --- |
-| `packages/onesay_core` | Pure Dart 3 (zero external dependencies) | Generated OpenAPI 3.1 operation specs and immutable DTOs, `OneSayControlClient`, bounded `DartIoOneSayTransport` (`1 MiB` Control / `64 KiB` RTC & Guest), `OneSayCrypto` (SHA-256 / HMAC-SHA256 / HKDF-SHA256), `OneSayCanonicalJson`, `OneSayConsentDigest`, `OneSayIdempotency`, `OneSayError`, `OneSayHardwarePairing`, `OneSayTokenSourceCore`, `OneSayConsentStateMachine`, `OneSayE2eeKeyPoller`, and `fetchCallEndReason` |
-| `packages/onesay_flutter` | Flutter (`livekit_client: ^2.6.0`) | Thin bridge implementing upstream `TokenSourceConfigurable` (`OneSayTokenSource`), non-intrusive `EventsListener<RoomEvent>` (`OneSayConsentObserver`), and `BaseKeyProvider` / `E2EEOptions` wiring (`OneSayE2eeKeyProvider`) against unmodified [`livekit/client-sdk-flutter`](https://github.com/livekit/client-sdk-flutter) |
+| `packages/onesay_core` | Pure Dart 3 (zero external dependencies) | Generated OpenAPI 3.1 operation specs and immutable DTOs, `OneSayControlClient`, bounded `DartIoOneSayTransport` (`1 MiB` Control / `64 KiB` RTC & Guest), `OneSayCrypto` (SHA-256 / HMAC-SHA256 / HKDF-SHA256), `OneSayCanonicalJson`, `OneSayConsentDigest`, `OneSayIdempotency`, `OneSayError`, `OneSayHardwarePairing`, `OneSayTokenSourceCore`, `OneSayConsentStateMachine`, `OneSayMediaKeyController`, and `fetchCallEndReason` |
+| `packages/onesay_flutter` | Flutter (`livekit_client: ^2.9.0`) | Thin bridge implementing upstream `TokenSourceConfigurable` (`OneSayTokenSource`), non-intrusive `EventsListener<RoomEvent>` (`OneSayConsentObserver`), and `BaseKeyProvider` / `E2EEOptions` wiring (`OneSayE2eeKeyProvider`) against unmodified [`livekit/client-sdk-flutter`](https://github.com/livekit/client-sdk-flutter) |
 | `examples/agent_starter_flutter` | Flutter Material App | Reference app combining stock `livekit_client` `Room`, `OneSayTokenSource`, `OneSayConsentObserver`, visitor content consent controls, and RFC 8628 hardware pairing |
 
 ## Requirements
 
 - **Dart 3.4 or later** for `packages/onesay_core` (zero external Pub dependencies; runs anywhere the Dart SDK runs).
-- **Flutter 3.22 or later** for `packages/onesay_flutter` and `examples/agent_starter_flutter`.
-- **Upstream LiveKit Flutter SDK:** `packages/onesay_flutter` depends on [`livekit/client-sdk-flutter`](https://github.com/livekit/client-sdk-flutter) (`livekit_client: ^2.6.0`).
+- **Flutter 3.27 or later** (Dart 3.6 or later) for `packages/onesay_flutter` and `examples/agent_starter_flutter`.
+- **Upstream LiveKit Flutter SDK:** `packages/onesay_flutter` depends on [`livekit/client-sdk-flutter`](https://github.com/livekit/client-sdk-flutter) (`livekit_client: ^2.9.0`).
 - **OneSay account and project.** Defaults to `OneSayEnvironment.production` (`https://api.onesay.com`). Pass `OneSayEnvironment.custom(baseUrl)` to target another regional node; realtime SFU URLs come dynamically from pre-join admission.
 
 ## Installation
 
-Add the Git dependency in your Flutter app's `pubspec.yaml` pinned to tag `v0.2.0`:
+Add the Git dependency in your Flutter app's `pubspec.yaml` pinned to tag `v0.2.1`:
 
 ```yaml
 dependencies:
-  livekit_client: ^2.6.0
+  livekit_client: ^2.9.0
   onesay_flutter:
     git:
       url: https://github.com/OneSay-AI/onesay-flutter-sdk.git
-      ref: v0.2.0
+      ref: v0.2.1
       path: packages/onesay_flutter
 ```
 
@@ -56,7 +56,7 @@ dependencies:
   onesay_core:
     git:
       url: https://github.com/OneSay-AI/onesay-flutter-sdk.git
-      ref: v0.2.0
+      ref: v0.2.1
       path: packages/onesay_core
 ```
 
@@ -130,8 +130,8 @@ For a full walkthrough including iOS/Android permissions, visitor content consen
 
 ## Verification scope
 
-- `packages/onesay_core` (Control client, pure-Dart SHA-256 / HMAC-SHA256 / HKDF-SHA256, canonical JSON & Consent digests, RFC 8628 hardware pairing, `OneSayTokenSourceCore`, `OneSayConsentStateMachine`, `OneSayE2eeKeyPoller`, loopback `HttpServer` transport tests, and conformance vectors) passes `dart analyze --fatal-infos --fatal-warnings` (`No issues found!`) and `dart run packages/onesay_core/tool/verify_conformance.dart` under Dart 3.
-- Flutter-target linking of `packages/onesay_flutter` against `livekit_client: ^2.6.0` and `examples/agent_starter_flutter` requires the Flutter SDK (`flutter pub get` / `flutter test`) and physical iOS/Android devices for end-to-end microphone permission and hardware AEC verification.
+- `packages/onesay_core` (Control client, pure-Dart SHA-256 / HMAC-SHA256 / HKDF-SHA256, canonical JSON & Consent digests, RFC 8628 hardware pairing, `OneSayTokenSourceCore`, `OneSayConsentStateMachine`, `OneSayMediaKeyController`, loopback `HttpServer` transport tests, and conformance vectors) passes `dart analyze --fatal-infos --fatal-warnings` (`No issues found!`) and `dart run packages/onesay_core/tool/verify_conformance.dart` under Dart 3.
+- Flutter-target linking of `packages/onesay_flutter` against `livekit_client: ^2.9.0` and `examples/agent_starter_flutter` requires the Flutter SDK (`flutter pub get` / `flutter test`) and physical iOS/Android devices for end-to-end microphone permission and hardware AEC verification.
 
 ## Examples
 
